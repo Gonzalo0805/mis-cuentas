@@ -114,6 +114,8 @@ body.priv .m{filter:blur(7px);transition:filter .2s}
 .banner{display:flex;align-items:center;gap:11px;background:var(--card);border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:18px;padding:11px 12px;margin-bottom:12px}
 .banner p{margin:0;flex:1;font-size:13px;font-weight:600;line-height:1.35}
 .banner p small{display:block;color:var(--ink2);font-weight:600}
+.banner .x{flex:none;border:0;background:var(--card2);width:30px;height:30px;border-radius:10px;color:var(--ink3);font-size:13px}
+.banner.warnb{border-style:solid;border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 /* budgets */
 .bud{display:grid;grid-template-columns:38px 1fr;gap:11px;align-items:center;padding:9px 0}
 .bud+.bud{border-top:1px solid var(--line)}
@@ -614,6 +616,31 @@ function installBlock(){
   if (isIOS()) return `<p class="hint" style="text-align:center">📲 Para instalarla: toca <b>Compartir</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> y luego <b>Añadir a pantalla de inicio</b>.</p>`;
   return `<p class="hint" style="text-align:center">📲 Para instalarla: abre el menú del navegador y elige <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</p>`;
 }
+const isMobile = () => isIOS() || /android/i.test(navigator.userAgent);
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+const DAY = 864e5;
+function txCount(){ return Object.values(S.months).reduce((a, m) => a + m.length, 0); }
+function oldestTs(){ let o = Infinity; for (const m of Object.values(S.months)) for (const t of m) if (t.ts && t.ts > 1e12 && t.ts < o) o = t.ts; return o; }
+function markBackup(){ lsSet('mc-last-backup', String(Date.now())); }
+function needsBackup(){
+  if (S.demo || txCount() < 10) return false;
+  const snooze = +lsGet('mc-backup-snooze') || 0; if (Date.now() < snooze) return false;
+  const last = +lsGet('mc-last-backup') || 0;
+  if (last) return Date.now() - last > 30*DAY;
+  return Date.now() - oldestTs() > 14*DAY; // nunca ha hecho copia y lleva 2 semanas usándola
+}
+function installBanner(){
+  if (isStandalone() || !isMobile()) return '';
+  const snooze = +lsGet('mc-install-snooze') || 0; if (Date.now() < snooze) return '';
+  const how = installEvt ? '' : isIOS() ? 'Toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.' : 'En el menú ⋮ elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.';
+  return `<div class="banner warnb"><span class="tile" style="background:var(--warn-soft)">📲</span><p>Instálala en tu pantalla de inicio<small>Así tus datos se guardan de forma segura${isIOS() ? ': en el navegador se pueden borrar solos' : ''}. ${how}</small></p>${installEvt ? '<button class="btn sm" data-act="install">Instalar</button>' : ''}<button class="x" data-act="instsnooze" aria-label="Ahora no">✕</button></div>`;
+}
+function backupBanner(){
+  if (!needsBackup()) return '';
+  const last = +lsGet('mc-last-backup') || 0;
+  return `<div class="banner"><span class="tile" style="background:var(--card2)">💾</span><p>${last ? `Hace ${Math.floor((Date.now()-last)/DAY)} días de tu última copia` : 'Aún no has hecho ninguna copia de seguridad'}<small>Guárdala por si cambias de móvil o borras la app</small></p><button class="btn sm" data-act="backup">Hacer copia</button><button class="x" data-act="bksnooze" aria-label="Ahora no">✕</button></div>`;
+}
 function viewWelcome(){
   return `<div class="welcome">
     <div class="wlogo"><img src="icons/icon-192.png" alt="" width="84" height="84"></div>
@@ -781,6 +808,7 @@ function viewHome(){
   const dleft = isCur ? daysIn(ym) - new Date().getDate() + 1 : 0;
   const used = P.spendable > 0 ? P.exp / P.spendable : 0;
   let h = '';
+  h += installBanner() + backupBanner();
   if (S.demo) h += `<div class="banner"><span class="tile" style="background:var(--card2)">👀</span><p>Estás viendo datos de ejemplo<small>Cuando quieras, empieza con los tuyos</small></p><button class="btn sm" data-act="wstart2">Empezar</button></div>`;
   if (!anyData() && !S.demo){
     h += `<section class="card"><div class="ch"><h3>Empieza en 3 pasos</h3></div><ol class="steps">
@@ -1309,16 +1337,21 @@ function saveAcc(){
 }
 
 /* ---- copia de seguridad ---- */
+function backupJson(){ return JSON.stringify({app:'mis-cuentas', v:2, date:new Date().toISOString(), settings:S.settings, months:S.months}); }
 function openBackup(){
   F = {kind:'backup'};
-  const json = JSON.stringify({app:'mis-cuentas', v:2, settings:S.settings, months:S.months});
+  const last = +lsGet('mc-last-backup') || 0;
   openSheet('Copia de seguridad', `
-    <p class="hint" style="margin-top:0">Copia este texto y guárdalo en un lugar seguro (notas, email…). Para restaurar, pega una copia y pulsa Restaurar.</p>
-    <textarea class="big" id="bk" spellcheck="false">${esc(json)}</textarea>
-    <div class="rowb" style="margin-top:12px"><button class="btn soft" data-act="bkcopy">Copiar</button><button class="btn danger" data-act="bkrestore">Restaurar</button></div>`);
+    <p class="hint" style="margin-top:0">Guarda una copia de tus datos (en Archivos, Drive, tu email…). Si cambias de móvil o borras la app, podrás recuperarlo todo.${last ? `<br>Última copia: <b>${esc(new Date(last).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}))}</b>` : ''}</p>
+    <button class="btn block" data-act="bkfile" style="margin-top:12px">⬇️ Descargar copia (${txCount()} movimientos)</button>
+    <button class="btn soft block" data-act="bkcopy" style="margin-top:8px">📋 Copiar como texto</button>
+    <div class="sec-t" style="margin:20px 0 8px">Restaurar</div>
+    <label class="btn soft block" style="position:relative">📂 Elegir archivo de copia<input type="file" id="bkf" accept=".json,application/json,text/plain" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><div id="bkconf"></div>
+    <details class="tbl" style="margin-top:10px"><summary>…o pegar el texto de una copia ›</summary><textarea class="big" id="bk" spellcheck="false" placeholder="Pega aquí el texto de la copia" style="margin-top:8px"></textarea><button class="btn danger block" data-act="bkrestore" style="margin-top:8px">Restaurar desde texto</button></details>
+    <p class="hint">Restaurar reemplaza todos los datos actuales por los de la copia.</p>`);
 }
-async function restoreBackup(){
-  let j; try { j = JSON.parse($('#bk').value); } catch(e){ toast('El texto no es una copia válida'); return; }
+async function restoreBackup(text){
+  let j; try { j = JSON.parse(text != null ? text : $('#bk').value); } catch(e){ toast('El texto no es una copia válida'); return; }
   if (!j || typeof j.months !== 'object' || !j.months){ toast('El texto no es una copia válida'); return; }
   const months = {};
   for (const [ym, arr] of Object.entries(j.months)) if (/^\d{4}-\d{2}$/.test(ym) && Array.isArray(arr)) months[ym] = arr.filter(t => t && typeof t.amount === 'number' && /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') && ['gasto','ingreso','transfer'].includes(t.type));
@@ -1392,7 +1425,11 @@ document.addEventListener('click', async e => {
     case 'wstart2': if (armed(el, '¿Borrar ejemplo?')){ startBlank(); toast('¡A por ello! Empieza en Plan con tus ingresos'); } break;
     case 'wdemo': S.welcome = false; loadDemo(); S.ym = curYm(); S.tab = 'home'; render(); break;
     case 'install': if (installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } break;
-    case 'bkcopy': try { await navigator.clipboard.writeText($('#bk').value); toast('Copiado'); } catch(err){ const b = $('#bk'); b.focus(); b.select(); toast('Selecciona y copia el texto'); } break;
+    case 'bkcopy': { const js = backupJson(); try { await navigator.clipboard.writeText(js); markBackup(); toast('Copia copiada: pégala en Notas o en un email'); } catch(err){ const b = $('#bk'); b.closest('details').open = true; b.value = js; b.focus(); b.select(); markBackup(); toast('Selecciona y copia el texto'); } break; }
+    case 'bkfile': { const blob = new Blob([backupJson()], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mis-cuentas-copia-${todayStr()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); markBackup(); lsSet('mc-backup-snooze', '0'); toast('Copia descargada'); setTimeout(() => { closeSheet(); render(); }, 600); break; }
+    case 'bksnooze': lsSet('mc-backup-snooze', String(Date.now() + 7*DAY)); render(); break;
+    case 'instsnooze': lsSet('mc-install-snooze', String(Date.now() + 3*DAY)); render(); break;
+    case 'bkapply': if (F && F.restoreText && armed(el, 'Reemplazará tus datos actuales. ¿Seguro?')) restoreBackup(F.restoreText); break;
     case 'bkrestore': if (armed(el, 'Reemplazará todo. ¿Seguro?')) restoreBackup(); break;
     case 'csv': {
       const rows = [['fecha','tipo','categoria','cuenta','nota','importe']];
@@ -1409,6 +1446,18 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'bkf' && t.files && t.files[0]){
+    const fr = new FileReader();
+    fr.onload = () => {
+      let j = null; try { j = JSON.parse(String(fr.result)); } catch(e){}
+      const box = $('#bkconf'); if (!box) return;
+      if (!j || typeof j.months !== 'object' || !j.months){ box.innerHTML = '<p class="hint" style="color:var(--bad)">Ese archivo no es una copia de Mis cuentas.</p>'; return; }
+      F.restoreText = String(fr.result);
+      const n = Object.values(j.months).reduce((a, m) => a + (Array.isArray(m) ? m.length : 0), 0);
+      box.innerHTML = `<button class="btn danger block" data-act="bkapply" style="margin-top:8px">Restaurar copia${j.date ? ' del ' + esc(new Date(j.date).toLocaleDateString('es-ES')) : ''} (${n} movimientos)</button>`;
+    };
+    fr.readAsText(t.files[0]); return;
+  }
   if (t.id === 'fDate' && F && F.kind === 'tx'){ readTx(); if (t.value) F.date = t.value; renderTxSheet(); return; }
   if (t.dataset.lim){
     const id = t.dataset.lim, v = parseAmt(t.value), nv = v > 0 ? v : 0;
