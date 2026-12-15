@@ -257,6 +257,12 @@ details.tbl th{color:var(--ink3);font-weight:700}
 .steps li{counter-increment:s;display:flex;gap:12px;align-items:center;padding:10px 0;font-size:13.5px;font-weight:600}
 .steps li::before{content:counter(s);width:26px;height:26px;border-radius:9px;background:var(--lime);color:var(--lime-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .steps li span{flex:1}
+.steps li.done::before{content:"✓";background:var(--card2);color:var(--good)}
+.steps li.done span{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--ink3)}
+.steps li em{font-style:normal;font-size:12px;font-weight:700;color:var(--good)}
+.obar{height:6px;border-radius:99px;background:var(--card2);margin:-4px 0 6px;overflow:hidden}
+.obar i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .4s}
+@media (prefers-color-scheme:dark){.obar i{background:var(--lime)}}
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 nav.tabs .in{max-width:500px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 80px 1fr 1fr;align-items:center}
@@ -597,7 +603,7 @@ function demoData(){
 }
 function setDemo(on){ S.demo = on; try { on ? localStorage.setItem(DEMO_KEY, '1') : localStorage.removeItem(DEMO_KEY); } catch(e){} setSync(on ? 'local' : 'ok', on ? 'Datos de ejemplo' : 'Guardado en este dispositivo'); }
 function loadDemo(){ const d = demoData(); S.settings = d.settings; S.months = d.months; saveLocal(); setDemo(true); }
-function startBlank(){ S.settings = defaults(); S.months = {}; saveLocal(); setDemo(false); S.ym = curYm(); S.tab = 'home'; render(); }
+function startBlank(){ lsSet('mc-onboard-done', '0'); S.settings = defaults(); S.months = {}; saveLocal(); setDemo(false); S.ym = curYm(); S.tab = 'home'; render(); }
 function goLocal(msg){ store.mode = 'local'; loadLocal(); try { S.demo = localStorage.getItem(DEMO_KEY) === '1'; } catch(e){} S.welcome = !S.settings && !anyData(); msg = S.demo ? 'Datos de ejemplo' : 'Guardado en este dispositivo'; S.ready = true; setSync('local', msg || 'Solo en este navegador'); render(); }
 function initStore(){
   goLocal();
@@ -640,6 +646,23 @@ function backupBanner(){
   if (!needsBackup()) return '';
   const last = +lsGet('mc-last-backup') || 0;
   return `<div class="banner"><span class="tile" style="background:var(--card2)">💾</span><p>${last ? `Hace ${Math.floor((Date.now()-last)/DAY)} días de tu última copia` : 'Aún no has hecho ninguna copia de seguridad'}<small>Guárdala por si cambias de móvil o borras la app</small></p><button class="btn sm" data-act="backup">Hacer copia</button><button class="x" data-act="bksnooze" aria-label="Ahora no">✕</button></div>`;
+}
+function onboardSteps(){
+  const allTx = Object.values(S.months).flat();
+  return [
+    {t:'Pon tus ingresos y cuánto quieres ahorrar', done: st().plan.expected > 0 || allTx.some(x => x.type === 'ingreso'), btn:'<button class="btn sm soft" data-act="goplan">Plan</button>'},
+    {t:'Fija límites por categoría (o deja que los sugiera)', done: cats('gasto').some(c => c.limit > 0), btn:'<button class="btn sm soft" data-act="golimits">Límites</button>'},
+    {t:'Apunta tu primer gasto o ingreso', done: allTx.length > 0, btn:'<button class="btn sm" data-act="add">Añadir</button>'},
+  ];
+}
+function onboardCard(){
+  if (S.demo || lsGet('mc-onboard-done') === '1') return '';
+  const steps = onboardSteps(), n = steps.filter(x => x.done).length;
+  if (n === steps.length){ lsSet('mc-onboard-done', '1'); return ''; }
+  return `<section class="card"><div class="ch"><h3>Empieza en 3 pasos</h3><span class="sub">${n} de 3 hechos</span></div>
+    <div class="obar"><i style="width:${n/3*100}%"></i></div>
+    <ol class="steps">${steps.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.t}</span>${x.done ? '<em>Hecho</em>' : x.btn}</li>`).join('')}</ol>
+    <button class="link" data-act="obhide" style="margin-top:2px">No mostrar más</button></section>`;
 }
 function viewWelcome(){
   return `<div class="welcome">
@@ -810,12 +833,7 @@ function viewHome(){
   let h = '';
   h += installBanner() + backupBanner();
   if (S.demo) h += `<div class="banner"><span class="tile" style="background:var(--card2)">👀</span><p>Estás viendo datos de ejemplo<small>Cuando quieras, empieza con los tuyos</small></p><button class="btn sm" data-act="wstart2">Empezar</button></div>`;
-  if (!anyData() && !S.demo){
-    h += `<section class="card"><div class="ch"><h3>Empieza en 3 pasos</h3></div><ol class="steps">
-      <li><span>Pon tus ingresos y cuánto quieres ahorrar</span><button class="btn sm soft" data-act="tab" data-tab="plan">Plan</button></li>
-      <li><span>Fija límites por categoría (o deja que los sugiera)</span><button class="btn sm soft" data-act="tab" data-tab="plan">Límites</button></li>
-      <li><span>Apunta tu primer gasto o ingreso</span><button class="btn sm" data-act="add">Añadir</button></li></ol></section>`;
-  }
+  h += onboardCard();
   // hero
   let paceChip = '';
   if (isCur && P.spendable > 0){
@@ -1427,6 +1445,9 @@ document.addEventListener('click', async e => {
     case 'install': if (installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } break;
     case 'bkcopy': { const js = backupJson(); try { await navigator.clipboard.writeText(js); markBackup(); toast('Copia copiada: pégala en Notas o en un email'); } catch(err){ const b = $('#bk'); b.closest('details').open = true; b.value = js; b.focus(); b.select(); markBackup(); toast('Selecciona y copia el texto'); } break; }
     case 'bkfile': { const blob = new Blob([backupJson()], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mis-cuentas-copia-${todayStr()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); markBackup(); lsSet('mc-backup-snooze', '0'); toast('Copia descargada'); setTimeout(() => { closeSheet(); render(); }, 600); break; }
+    case 'goplan': S.tab = 'plan'; render(); window.scrollTo({top:0}); setTimeout(() => { const i = document.querySelector('[data-plan="expected"]'); if (i) i.focus(); }, 50); break;
+    case 'golimits': S.tab = 'plan'; render(); setTimeout(() => { const h = [...document.querySelectorAll('.ch h3')].find(x => x.textContent.includes('Límites')); if (h) window.scrollTo({top: h.getBoundingClientRect().top + scrollY - 90, behavior:'smooth'}); }, 50); break;
+    case 'obhide': lsSet('mc-onboard-done', '1'); render(); break;
     case 'bksnooze': lsSet('mc-backup-snooze', String(Date.now() + 7*DAY)); render(); break;
     case 'instsnooze': lsSet('mc-install-snooze', String(Date.now() + 3*DAY)); render(); break;
     case 'bkapply': if (F && F.restoreText && armed(el, 'Reemplazará tus datos actuales. ¿Seguro?')) restoreBackup(F.restoreText); break;
