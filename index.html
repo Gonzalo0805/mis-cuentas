@@ -47,7 +47,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.35}
-body{padding-bottom:calc(104px + env(safe-area-inset-bottom));overscroll-behavior-y:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+#scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--ink)}
 .tn{font-variant-numeric:tabular-nums}
@@ -264,7 +265,7 @@ details.tbl th{color:var(--ink3);font-weight:700}
 .obar i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .4s}
 @media (prefers-color-scheme:dark){.obar i{background:var(--lime)}}
 /* nav */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;transform:translateZ(0);will-change:transform;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-top:1px solid var(--line);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 nav.tabs .in{max-width:500px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 80px 1fr 1fr;align-items:center}
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--ink3);padding:6px 0}
 .tab svg{width:23px;height:23px}
@@ -345,7 +346,7 @@ textarea.big{width:100%;height:150px;border:1px solid var(--line);border-radius:
 @media (display-mode:standalone){.desk{display:none!important}}
 /* bienvenida */
 body.wel nav.tabs,body.wel .top{display:none}
-body.wel{padding-bottom:20px}
+body.wel #scroller{padding-bottom:20px}
 .welcome{padding:calc(30px + env(safe-area-inset-top)) 6px 10px;text-align:center}
 .wlogo img{border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
 .welcome h2{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.08;margin:20px 0 10px}
@@ -365,7 +366,7 @@ body.wel{padding-bottom:20px}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="scroller"><div class="wrap">
   <header class="top">
     <div>
       <h1 id="ttl">Resumen</h1>
@@ -377,7 +378,7 @@ body.wel{padding-bottom:20px}
     </div>
   </header>
   <main id="view"></main>
-</div>
+</div></div>
 
 <nav class="tabs"><div class="in">
   <button class="tab" data-act="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Resumen</button>
@@ -1461,7 +1462,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   switch (a){
-    case 'tab': S.tab = el.dataset.tab; S.donutSel = null; render(); window.scrollTo({top:0}); break;
+    case 'tab': S.tab = el.dataset.tab; S.donutSel = null; render(); $('#scroller').scrollTop = 0; break;
     case 'prev': S.ym = shiftYm(S.ym, -1); S.fcat = ''; S.donutSel = null; render(); break;
     case 'next': S.ym = shiftYm(S.ym, 1); S.fcat = ''; S.donutSel = null; render(); break;
     case 'priv': S.priv = !S.priv; try { localStorage.setItem('mc-priv', S.priv ? '1' : '0'); } catch(e){} render(); break;
@@ -1522,8 +1523,8 @@ document.addEventListener('click', async e => {
     case 'install': if (installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } break;
     case 'bkcopy': { const js = backupJson(); try { await navigator.clipboard.writeText(js); markBackup(); toast('Copia copiada: pégala en Notas o en un email'); } catch(err){ const b = $('#bk'); b.closest('details').open = true; b.value = js; b.focus(); b.select(); markBackup(); toast('Selecciona y copia el texto'); } break; }
     case 'bkfile': { const blob = new Blob([backupJson()], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mis-cuentas-copia-${todayStr()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); markBackup(); lsSet('mc-backup-snooze', '0'); toast('Copia descargada'); setTimeout(() => { closeSheet(); render(); }, 600); break; }
-    case 'goplan': S.tab = 'plan'; render(); window.scrollTo({top:0}); setTimeout(() => { const i = document.querySelector('[data-plan="expected"]'); if (i) i.focus(); }, 50); break;
-    case 'golimits': S.tab = 'plan'; render(); setTimeout(() => { const h = [...document.querySelectorAll('.ch h3')].find(x => x.textContent.includes('Límites')); if (h) window.scrollTo({top: h.getBoundingClientRect().top + scrollY - 90, behavior:'smooth'}); }, 50); break;
+    case 'goplan': S.tab = 'plan'; render(); $('#scroller').scrollTop = 0; setTimeout(() => { const i = document.querySelector('[data-plan="expected"]'); if (i) i.focus({preventScroll:true}); }, 50); break;
+    case 'golimits': S.tab = 'plan'; render(); setTimeout(() => { const h = [...document.querySelectorAll('.ch h3')].find(x => x.textContent.includes('Límites')); if (h){ const sc = $('#scroller'); sc.scrollTo({top: h.getBoundingClientRect().top + sc.scrollTop - 90, behavior:'smooth'}); } }, 50); break;
     case 'obhide': lsSet('mc-onboard-done', '1'); render(); break;
     case 'feedback': openFeedback(); break;
     case 'bksnooze': lsSet('mc-backup-snooze', String(Date.now() + 7*DAY)); render(); break;
