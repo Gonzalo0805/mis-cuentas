@@ -47,6 +47,7 @@ Funciona en cualquier navegador y se instala como una app normal (*Compartir →
 - **Gráficas propias en SVG**, interactivas al tocar
 - **PWA**: manifest y service worker para instalarla y usarla sin conexión
 - **Datos en `localStorage`**: nada sale del dispositivo
+- **Privada por diseño**: sin dependencias ni recursos externos (la fuente va incluida) y con una política de seguridad (CSP) que impide a la app conectarse a ningún otro sitio
 - Desarrollada con la ayuda de IA ([Claude](https://claude.ai)), con diseño, requisitos y pruebas iterados a mano
 
 ## 🚀 Ejecutarla en local
