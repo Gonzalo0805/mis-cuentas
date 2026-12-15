@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión.
-const CACHE = 'mis-cuentas-v4';
+const CACHE = 'mis-cuentas-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png', './fonts/plus-jakarta-sans.woff2'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Archivos propios: la copia guardada y se actualiza por detrás. La app no carga nada de otros sitios.
+  // version.json siempre desde la red, para saber si hay una versión nueva
+  if (url.pathname.endsWith('/version.json')) return;
   if (url.origin === location.origin) {
     e.respondWith(caches.open(CACHE).then(async c => {
       const hit = await c.match(req);

@@ -1584,8 +1584,40 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.dataset && (e.target.dataset.lim || e.target.dataset.plan)) e.target.blur();
 });
 
+/* =================== al volver a la app =================== */
+// Al entrar o volver a la app: mes actual, datos al día y (en la versión pública) la última versión.
+let hiddenAt = 0, lastDay = todayStr();
+function onEnter(){
+  const away = hiddenAt ? Date.now() - hiddenAt : Infinity, newDay = todayStr() !== lastDay;
+  lastDay = todayStr();
+  if (away > 60000 || newDay){
+    if ($('#sw').hidden && !S.welcome){ S.ym = curYm(); S.fcat = ''; S.donutSel = null; }
+    softRender();
+  }
+  checkUpdate();
+}
+const APP_VERSION = '2026.12.16-1';
+async function checkUpdate(){
+  if (!navigator.onLine || location.protocol !== 'https:') return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
+    const {v} = await r.json(); if (!v || v === APP_VERSION) return;
+    // Hay versión nueva: recargar solo si no estás a mitad de algo
+    const busy = !$('#sw').hidden || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if (busy){ setTimeout(checkUpdate, 15000); return; }
+    let tries = 0; try { tries = +sessionStorage.getItem('mc-upd-' + v) || 0; sessionStorage.setItem('mc-upd-' + v, tries + 1); } catch(e){}
+    if (tries >= 2) return; // evita bucles si la caché tarda en actualizarse
+    try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch(e){}
+    location.reload();
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else onEnter(); });
+window.addEventListener('pageshow', e => { if (e.persisted) onEnter(); });
+window.addEventListener('focus', () => { if (hiddenAt && Date.now() - hiddenAt > 60000) onEnter(); });
+
 render();
 initStore();
+setTimeout(checkUpdate, 1500);
 })();
 </script>
 </body>
