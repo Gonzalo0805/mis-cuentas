@@ -309,11 +309,14 @@ nav.tabs .in{max-width:500px;margin:0 auto;display:grid;grid-template-columns:1f
 .sugg button{flex:none;border:0;background:var(--card2);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--ink2)}
 .accsel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
 .accsel select{border:1px solid var(--line);background:var(--card2);border-radius:13px;padding:12px;font-weight:700;font-size:14px;width:100%}
-.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .k{height:54px;border:0;border-radius:16px;background:var(--card2);font-size:22px;font-weight:700;display:grid;place-items:center;transition:transform .05s}
 .k:active{transform:scale(.95);background:color-mix(in srgb,var(--ink) 12%,var(--card2))}
 .k svg{width:24px;height:24px}
 .k.op{color:var(--ink2);font-size:20px}
+.k.op{background:color-mix(in srgb,var(--ink) 7%,var(--card2))}
+.k.eq{color:var(--ink);font-weight:800}
+.amtd .v.bad{color:var(--bad)}
 .k.ok{grid-row:span 2;height:auto;background:var(--ink);color:var(--card);font-size:15px;font-weight:800;flex-direction:column;gap:2px}
 .k.ok svg{width:28px;height:28px}
 .shake{animation:shake .3s}
@@ -1198,16 +1201,47 @@ function closeSheet(){ $('#sw').hidden = true; $('#sheet').innerHTML = ''; F = n
 
 /* ---- teclado ---- */
 function keypad(okLabel){
-  const k = (v, cls = '', lab = v) => `<button class="k ${cls}" data-act="kp" data-k="${v}">${lab}</button>`;
-  return `<div class="kp">${k('1')}${k('2')}${k('3')}${k('del','op',IC.del)}${k('4')}${k('5')}${k('6')}${k('+','op','+')}${k('7')}${k('8')}${k('9')}<button class="k ok" data-act="ok">${IC.check}<span>${okLabel}</span></button>${k(',','op',',')}${k('0')}${k('C','op','C')}</div>`;
+  const k = (v, cls = '', lab = v, aria = '') => `<button class="k ${cls}" data-act="kp" data-k="${v}"${aria ? ` aria-label="${aria}"` : ''}>${lab}</button>`;
+  return `<div class="kp">${k('1')}${k('2')}${k('3')}${k('÷','op','÷','Dividir')}${k('del','op',IC.del,'Borrar')}${k('4')}${k('5')}${k('6')}${k('×','op','×','Multiplicar')}${k('C','op','C','Borrar todo')}${k('7')}${k('8')}${k('9')}${k('−','op','−','Restar')}<button class="k ok" data-act="ok">${IC.check}<span>${okLabel}</span></button>${k(',','op',',','Coma decimal')}${k('0')}${k('=','op eq','=','Calcular')}${k('+','op','+','Sumar')}</div>`;
 }
-function evalExpr(e){ return r2(String(e).split('+').filter(Boolean).reduce((a,p) => a + (parseFloat(p.replace(',','.')) || 0), 0)); }
+const OPS_RE = /[+−×÷]/;
+const hasOp = e => OPS_RE.test(e || '');
+const lastNum = e => String(e || '').split(OPS_RE).pop();
+// Calcula la expresión respetando prioridades (× y ÷ antes que + y −). Devuelve NaN si no es válida.
+function evalExpr(e){
+  e = String(e || '').replace(/[+−×÷]$/, '');
+  if (!e) return 0;
+  const tk = e.match(/\d+(?:,\d*)?|[+−×÷]/g); if (!tk) return 0;
+  const nums = [], ops = [];
+  for (const t of tk){ if (OPS_RE.test(t)) ops.push(t); else nums.push(parseFloat(t.replace(',', '.')) || 0); }
+  if (nums.length !== ops.length + 1) return NaN;
+  const n2 = [nums[0]], o2 = [];
+  for (let i = 0; i < ops.length; i++){
+    const o = ops[i], b = nums[i+1];
+    if (o === '×') n2[n2.length-1] *= b;
+    else if (o === '÷'){ if (b === 0) return NaN; n2[n2.length-1] /= b; }
+    else { o2.push(o); n2.push(b); }
+  }
+  let r = n2[0]; for (let i = 0; i < o2.length; i++) r = o2[i] === '+' ? r + n2[i+1] : r - n2[i+1];
+  return isFinite(r) ? r2(r) : NaN;
+}
 function kp(k){
   vib(); let e = F.expr || '';
-  const last = e.split('+').pop();
+  const last = lastNum(e), endsOp = /[+−×÷]$/.test(e);
   if (k === 'del') e = e.slice(0,-1);
   else if (k === 'C') e = '';
-  else if (k === '+'){ if (last !== '' && !last.endsWith(',')) e += '+'; }
+  else if (k === '='){
+    if (!hasOp(e)) return;
+    const v = evalExpr(e);
+    if (!isFinite(v)){ shakeEl('#amtbox'); toast('No se puede dividir entre 0'); return; }
+    if (v < 0){ shakeEl('#amtbox'); toast('El resultado es negativo'); return; }
+    e = v ? amtStr(v) : '';
+  }
+  else if (OPS_RE.test(k)){
+    if (e === '' || last.endsWith(',')) return;
+    if (endsOp) e = e.slice(0,-1);
+    e += k;
+  }
   else if (k === ','){ if (!last.includes(',')) e += last === '' ? '0,' : ','; }
   else {
     if (last.includes(',') && last.split(',')[1].length >= 2) return;
@@ -1218,14 +1252,14 @@ function kp(k){
   F.expr = e; updAmt();
 }
 function updAmt(){
-  const v = evalExpr(F.expr), el = $('#amtV'), ex = $('#amtX'); if (!el) return;
-  const parts = F.expr ? F.expr.split('+').filter(Boolean) : [];
-  let shown;
-  if (F.expr && parts.length <= 1 && !F.expr.includes('+')){ const [i, d] = F.expr.split(','); shown = Number(i || 0).toLocaleString('es-ES', {useGrouping:true}) + (d !== undefined ? ',' + d : ''); }
-  else shown = v ? money(v).replace(/\s?€/, '') : '0';
-  el.innerHTML = `${esc(shown)}<span class="cur">€</span>`;
-  el.className = 'v ' + (v ? (F.kind === 'tx' ? F.type : 'gasto') : 'zero');
-  ex.textContent = F.expr.includes('+') ? F.expr.replace(/\+/g,' + ') + ' =' : '';
+  const e = F.expr || '', v = evalExpr(e), el = $('#amtV'), ex = $('#amtX'); if (!el) return;
+  let shown, bad = !isFinite(v) || v < 0;
+  if (e && !hasOp(e)){ const [i, d] = e.split(','); shown = Number(i || 0).toLocaleString('es-ES', {useGrouping:true}) + (d !== undefined ? ',' + d : ''); }
+  else if (!isFinite(v)) shown = 'Error';
+  else shown = v ? (v < 0 ? '−' : '') + money(Math.abs(v)).replace(/\s?€/, '') : '0';
+  el.innerHTML = isFinite(v) ? `${esc(shown)}<span class="cur">€</span>` : 'Error';
+  el.className = 'v ' + (bad ? 'bad' : v ? (F.kind === 'tx' ? F.type : 'gasto') : 'zero');
+  ex.textContent = hasOp(e) ? e.replace(/([+−×÷])/g, ' $1 ') + (/[+−×÷]$/.test(e) ? '' : ' =') : '';
 }
 function amtBlock(){ return `<div class="amtd" id="amtbox"><div class="ex" id="amtX"></div><div class="v zero" id="amtV">0<span class="cur">€</span></div></div>`; }
 
@@ -1248,7 +1282,7 @@ function txSheetBody(){
     const u = catUsage(F.type), list = [...cats(F.type)].sort((a,b) => (u[b.id] || 0) - (u[a.id] || 0));
     mid = `<div class="cscroll" id="cscroll">${list.map(c => {
       let sm = '';
-      if (F.type === 'gasto' && c.limit > 0){ const left = c.limit - (t.by[c.id] || 0) + (F.id && F.cat === c.id && F.oldYm === ym ? evalExpr(F.expr) : 0); sm = `<small class="${left < 0 ? 'bad' : ''} m">${left < 0 ? '−' + money0(-left) : money0(left)}</small>`; }
+      if (F.type === 'gasto' && c.limit > 0){ const left = c.limit - (t.by[c.id] || 0) + (F.id && F.cat === c.id && F.oldYm === ym ? (evalExpr(F.expr) || 0) : 0); sm = `<small class="${left < 0 ? 'bad' : ''} m">${left < 0 ? '−' + money0(-left) : money0(left)}</small>`; }
       return `<button class="cc ${F.cat === c.id ? 'on' : ''}" data-act="pickcat" data-id="${esc(c.id)}"><span class="tile tint" style="--c:${cvar(c.color)}">${esc(c.emoji)}</span><span>${esc(c.name)}</span>${sm}</button>`;
     }).join('')}</div>`;
   }
@@ -1282,7 +1316,7 @@ function shakeEl(sel){ const el = $(sel); if (!el) return; el.classList.remove('
 function saveTx(){
   readTx();
   const amt = evalExpr(F.expr);
-  if (!(amt > 0)){ shakeEl('#amtbox'); toast('Escribe un importe'); return; }
+  if (!(amt > 0)){ shakeEl('#amtbox'); toast(!isFinite(amt) ? 'Revisa la operación' : amt < 0 ? 'El importe no puede ser negativo' : 'Escribe un importe'); return; }
   if (F.type === 'transfer'){
     if (!F.to || F.to === F.acc){ shakeEl('.accsel'); toast('Elige dos cuentas distintas'); return; }
   } else if (!F.cat || !st().cats.some(c => c.id === F.cat && c.type === F.type)){ shakeEl('#cscroll'); toast('Elige una categoría'); return; }
@@ -1543,7 +1577,7 @@ document.addEventListener('keydown', e => {
     const inField = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
     if (e.key === 'Enter' && (!inField || e.target.id === 'fNote')){ e.preventDefault(); if (e.target.id === 'fNote') readTx(); F.kind === 'tx' ? saveTx() : saveContrib(); return; }
     if (inField) return;
-    if (/^[0-9]$/.test(e.key)) kp(e.key); else if (e.key === ',' || e.key === '.') kp(','); else if (e.key === '+') kp('+'); else if (e.key === 'Backspace') kp('del'); else return;
+    if (/^[0-9]$/.test(e.key)) kp(e.key); else if (e.key === ',' || e.key === '.') kp(','); else if (e.key === '+') kp('+'); else if (e.key === '-') kp('−'); else if (e.key === '*' || e.key === 'x') kp('×'); else if (e.key === '/') kp('÷'); else if (e.key === '=') kp('='); else if (e.key === 'Backspace') kp('del'); else return;
     e.preventDefault(); return;
   }
   if (e.key === 'Enter' && e.target.dataset && (e.target.dataset.lim || e.target.dataset.plan)) e.target.blur();

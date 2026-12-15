@@ -16,7 +16,7 @@ Funciona en cualquier navegador y se instala como una app normal (*Compartir →
 ## ✨ Qué hace
 
 **Apuntar rapidísimo**
-- Teclado numérico propio (sin el teclado del móvil) que además suma: `12,5 + 3`
+- Teclado numérico propio con calculadora integrada (+ − × ÷): `3 × 12,5` o `90 ÷ 3`
 - Categorías ordenadas por las que más usas, con lo que te queda de cada límite
 - *Añadir con un toque*: detecta los gastos que repites (el café, el abono…)
 - Deshacer después de guardar o borrar
