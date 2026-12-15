@@ -322,6 +322,24 @@ nav.tabs .in{max-width:500px;margin:0 auto;display:grid;grid-template-columns:1f
 .swatches button{width:34px;height:34px;border-radius:11px;border:2px solid transparent;background:var(--c)}
 .swatches button.on{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
 textarea.big{width:100%;height:150px;border:1px solid var(--line);border-radius:13px;background:var(--card2);padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+/* firma */
+.credit{text-align:center;font-size:12.5px;color:var(--ink3);font-weight:600;margin:18px 0 6px;line-height:1.6}
+.credit b{color:var(--ink2)}
+.credit span{display:block}
+.credit a,.dcred a{color:var(--ink2);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
+/* panel de escritorio con QR */
+.desk{display:none}
+@media (min-width:1080px) and (hover:hover){
+  .desk{display:flex;flex-direction:column;align-items:flex-start;position:fixed;top:50%;transform:translateY(-50%);right:calc(50% + 290px);width:270px;z-index:5}
+  .desk .dlogo{border-radius:15px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+  .desk h2{font-size:26px;font-weight:800;letter-spacing:-.035em;margin:16px 0 6px}
+  .desk p{font-size:14px;color:var(--ink2);line-height:1.5;margin:0 0 16px;font-weight:500}
+  .desk .qr{background:#fff;border-radius:20px;padding:12px;border:1px solid var(--line);box-shadow:var(--shadow)}
+  .desk .qr img{display:block;border-radius:6px}
+  .desk small{font-size:13px;font-weight:700;color:var(--ink2);margin-top:14px}
+  .desk .dcred{font-size:12px;color:var(--ink3);font-weight:600;margin-top:26px}
+}
+@media (display-mode:standalone){.desk{display:none!important}}
 /* bienvenida */
 body.wel nav.tabs,body.wel .top{display:none}
 body.wel{padding-bottom:20px}
@@ -366,6 +384,14 @@ body.wel{padding-bottom:20px}
   <button class="tab" data-act="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Plan</button>
 </div></nav>
 
+<aside class="desk" aria-label="Instalar en el móvil">
+  <img src="icons/icon-192.png" alt="" width="56" height="56" class="dlogo">
+  <h2>Mis cuentas</h2>
+  <p>Está pensada para el móvil. Escanea el código con la cámara y añádela a tu pantalla de inicio.</p>
+  <div class="qr"><img src="qr.png" alt="Código QR para abrir Mis cuentas en el móvil" width="180" height="180"></div>
+  <small>O pruébala aquí mismo →</small>
+  <div class="dcred">Hecha por <a href="https://www.linkedin.com/in/gonzalo-garcia-olivares" target="_blank" rel="noopener">Gonzalo García</a> · <a href="https://github.com/Gonzalo0805/mis-cuentas" target="_blank" rel="noopener">GitHub</a></div>
+</aside>
 <div class="sw" id="sw" hidden><div class="bd" data-act="close"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn" hidden>Deshacer</button></div>
 
@@ -618,6 +644,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 window.addEventListener('appinstalled', () => { installEvt = null; toast('¡App instalada!'); render(); });
 function installBlock(){
   if (isStandalone()) return '';
+  if (!installEvt && !isMobile()) return '';
   if (installEvt) return `<button class="btn lime block" data-act="install">📲 Instalar la app</button>`;
   if (isIOS()) return `<p class="hint" style="text-align:center">📲 Para instalarla: toca <b>Compartir</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> y luego <b>Añadir a pantalla de inicio</b>.</p>`;
   return `<p class="hint" style="text-align:center">📲 Para instalarla: abre el menú del navegador y elige <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</p>`;
@@ -664,6 +691,19 @@ function onboardCard(){
     <ol class="steps">${steps.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.t}</span>${x.done ? '<em>Hecho</em>' : x.btn}</li>`).join('')}</ol>
     <button class="link" data-act="obhide" style="margin-top:2px">No mostrar más</button></section>`;
 }
+const AUTHOR = {name:'Gonzalo García', linkedin:'https://www.linkedin.com/in/gonzalo-garcia-olivares', github:'https://github.com/Gonzalo0805/mis-cuentas'};
+function credit(){
+  return `<div class="credit">Hecha por <b>${AUTHOR.name}</b><span><a href="${AUTHOR.linkedin}" target="_blank" rel="noopener">LinkedIn</a> · <a href="${AUTHOR.github}" target="_blank" rel="noopener">GitHub</a></span></div>`;
+}
+function openFeedback(){
+  F = {kind:'feedback'};
+  const body = encodeURIComponent('**¿Qué te gustaría que hiciera la app?**\n\n\n**¿Por qué te sería útil?**\n\n\n---\nMóvil: ' + (isIOS() ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Ordenador') + (isStandalone() ? ' (instalada)' : ''));
+  openSheet('Envía una sugerencia', `
+    <p class="hint" style="margin-top:0">¿Echas algo en falta o has visto un fallo? Me ayuda mucho saberlo. Elige cómo prefieres contármelo:</p>
+    <a class="btn block" style="margin-top:12px;text-decoration:none" href="${AUTHOR.linkedin}" target="_blank" rel="noopener">💬 Escríbeme por LinkedIn</a>
+    <a class="btn soft block" style="margin-top:8px;text-decoration:none" href="${AUTHOR.github}/issues/new?labels=enhancement&title=${encodeURIComponent('Sugerencia: ')}&body=${body}" target="_blank" rel="noopener">🐙 Abrir una sugerencia en GitHub</a>
+    <p class="hint">En GitHub las sugerencias son públicas y puedes ver en qué estoy trabajando (necesitas una cuenta gratuita). Por favor, no incluyas datos personales ni importes reales.</p>`);
+}
 function viewWelcome(){
   return `<div class="welcome">
     <div class="wlogo"><img src="icons/icon-192.png" alt="" width="84" height="84"></div>
@@ -678,6 +718,7 @@ function viewWelcome(){
     <button class="btn block" data-act="wstart" style="padding:15px">Empezar a usarla</button>
     <button class="btn soft block" data-act="wdemo" style="padding:15px;margin-top:8px">Ver con datos de ejemplo</button>
     <div style="margin-top:14px">${installBlock()}</div>
+    ${credit()}
   </div>`;
 }
 
@@ -1103,6 +1144,8 @@ function viewPlan(){
     <div class="rowb" style="margin-top:8px"><button class="btn soft" data-act="demoreset">Datos de ejemplo</button><button class="btn danger" data-act="demoblank">Borrar todo</button></div>
     <p class="hint">🔒 Tus datos se guardan solo en este dispositivo: no hay servidores ni registro. Haz una copia de seguridad de vez en cuando por si cambias de móvil.</p>
     ${installBlock() ? '<div style="margin-top:12px">' + installBlock() + '</div>' : ''}</section>`;
+  h += `<section class="card"><div class="ch"><h3>¿Ideas o fallos?</h3></div><p class="hint" style="margin:0 0 12px">Cuéntame qué mejorarías. Leo todas las sugerencias.</p><button class="btn soft block" data-act="feedback">💬 Enviar sugerencia</button></section>`;
+  h += credit();
   return h;
 }
 
@@ -1448,6 +1491,7 @@ document.addEventListener('click', async e => {
     case 'goplan': S.tab = 'plan'; render(); window.scrollTo({top:0}); setTimeout(() => { const i = document.querySelector('[data-plan="expected"]'); if (i) i.focus(); }, 50); break;
     case 'golimits': S.tab = 'plan'; render(); setTimeout(() => { const h = [...document.querySelectorAll('.ch h3')].find(x => x.textContent.includes('Límites')); if (h) window.scrollTo({top: h.getBoundingClientRect().top + scrollY - 90, behavior:'smooth'}); }, 50); break;
     case 'obhide': lsSet('mc-onboard-done', '1'); render(); break;
+    case 'feedback': openFeedback(); break;
     case 'bksnooze': lsSet('mc-backup-snooze', String(Date.now() + 7*DAY)); render(); break;
     case 'instsnooze': lsSet('mc-install-snooze', String(Date.now() + 3*DAY)); render(); break;
     case 'bkapply': if (F && F.restoreText && armed(el, 'Reemplazará tus datos actuales. ¿Seguro?')) restoreBackup(F.restoreText); break;

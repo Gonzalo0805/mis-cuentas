@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión.
-const CACHE = 'mis-cuentas-v3';
+const CACHE = 'mis-cuentas-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png', './fonts/plus-jakarta-sans.woff2'];
 
 self.addEventListener('install', e => {
