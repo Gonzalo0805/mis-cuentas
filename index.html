@@ -47,6 +47,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;touch-action:pan-x pan-y}
 button,a,input,select,textarea,label{touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.35}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
 #scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
@@ -1703,7 +1706,7 @@ function onEnter(){
   }
   checkUpdate();
 }
-const APP_VERSION = '2026.12.16-4';
+const APP_VERSION = '2026.12.16-5';
 async function checkUpdate(){
   if (!navigator.onLine || location.protocol !== 'https:') return;
   try {
@@ -1726,6 +1729,8 @@ window.addEventListener('focus', () => { if (hiddenAt && Date.now() - hiddenAt >
 ['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, {passive:false});
 // el doble toque ya lo evita el CSS (touch-action), sin bloquear toques rápidos en el teclado
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
 render();
 initStore();
 setTimeout(checkUpdate, 1500);
