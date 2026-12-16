@@ -4,13 +4,19 @@
 
 👉 **Pruébala:** https://gonzalo0805.github.io/mis-cuentas/
 
-Funciona en cualquier navegador y se instala como una app normal (*Compartir → Añadir a pantalla de inicio*). Sin registro y sin servidores: tus datos se guardan solo en tu dispositivo.
+Funciona en cualquier navegador y se instala como una app normal: en iPhone, Safari → *Compartir → Añadir a pantalla de inicio*; en Android, Chrome → *⋮ → Instalar app*. Desde el ordenador muestra un QR para pasarla al móvil. Sin registro y sin servidores: tus datos se guardan solo en tu dispositivo.
 
 <p>
   <img src="screenshots/2-resumen.png" width="200" alt="Resumen del mes">
   <img src="screenshots/3-apuntar.png" width="200" alt="Apuntar un gasto">
   <img src="screenshots/4-informes.png" width="200" alt="Informes">
   <img src="screenshots/8-modo-oscuro.png" width="200" alt="Modo oscuro">
+</p>
+<p>
+  <img src="screenshots/9-fin-de-mes.png" width="200" alt="Mes que empieza el día que cobras">
+  <img src="screenshots/11-selector-mes.png" width="200" alt="Selector de meses">
+  <img src="screenshots/7-metas.png" width="200" alt="Metas de ahorro">
+  <img src="screenshots/5-gasto-acumulado.png" width="200" alt="Gasto acumulado">
 </p>
 
 ## ✨ Qué hace
@@ -33,13 +39,14 @@ Funciona en cualquier navegador y se instala como una app normal (*Compartir →
 - Ingresos frente a gastos, ahorro mensual y evolución por categoría a 6 y 12 meses
 
 **Planificar**
+- Tu mes empieza el día que cobras: día 1, un día concreto o el *último día laborable*. Si la nómina llega unos días antes, cuenta para el mes siguiente
 - Objetivo de ahorro mensual (porcentaje de los ingresos o cantidad fija)
 - Límites por categoría, con sugerencia automática según tu gasto medio
 - Metas de ahorro con cuánto apartar al mes para llegar a la fecha
 - Movimientos fijos mensuales que se añaden con un toque
 - Varias cuentas y tarjetas, con transferencias entre ellas
 
-**Y además:** modo oscuro, modo privacidad (oculta los importes), funciona sin conexión, exportación a CSV y copia de seguridad.
+**Y además:** selector de meses (o desliza a los lados) y botón *Hoy*, modo oscuro, modo privacidad (oculta los importes), funciona sin conexión, exportación a CSV y copia de seguridad.
 
 ## 🛠️ Cómo está hecha
 
