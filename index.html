@@ -452,7 +452,8 @@ function bigMoney(n){
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
-function parseAmt(v){ v = String(v ?? '').trim().replace(/\s|€/g,''); if (v.includes(',')) v = v.replace(/\./g,'').replace(',', '.'); const n = parseFloat(v); return isFinite(n) ? r2(n) : NaN; }
+const MAX_AMT = 9999999.99, MAX_TXT = '9.999.999,99 €';
+function parseAmt(v){ v = String(v ?? '').trim().replace(/\s|€/g,''); if (v.includes(',')) v = v.replace(/\./g,'').replace(',', '.'); const n = parseFloat(v); return isFinite(n) ? r2(Math.max(-MAX_AMT, Math.min(MAX_AMT, n))) : NaN; }
 const amtStr = n => n ? String(r2(n)).replace('.', ',') : '';
 const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr = () => dstr(new Date());
@@ -1293,6 +1294,7 @@ function kp(k){
     const v = evalExpr(e);
     if (!isFinite(v)){ shakeEl('#amtbox'); toast('No se puede dividir entre 0'); return; }
     if (v < 0){ shakeEl('#amtbox'); toast('El resultado es negativo'); return; }
+    if (v > MAX_AMT){ shakeEl('#amtbox'); toast('Máximo ' + MAX_TXT); return; }
     e = v ? amtStr(v) : '';
   }
   else if (OPS_RE.test(k)){
@@ -1303,7 +1305,7 @@ function kp(k){
   else if (k === ','){ if (!last.includes(',')) e += last === '' ? '0,' : ','; }
   else {
     if (last.includes(',') && last.split(',')[1].length >= 2) return;
-    if (last.replace(',','').length >= 7) return;
+    if (!last.includes(',') && last.length >= 7){ shakeEl('#amtbox'); return; }
     if (last === '0') e = e.slice(0,-1);
     e += k;
   }
@@ -1311,7 +1313,7 @@ function kp(k){
 }
 function updAmt(){
   const e = F.expr || '', v = evalExpr(e), el = $('#amtV'), ex = $('#amtX'); if (!el) return;
-  let shown, bad = !isFinite(v) || v < 0;
+  let shown, bad = !isFinite(v) || v < 0 || v > MAX_AMT;
   if (e && !hasOp(e)){ const [i, d] = e.split(','); shown = Number(i || 0).toLocaleString('es-ES', {useGrouping:true}) + (d !== undefined ? ',' + d : ''); }
   else if (!isFinite(v)) shown = 'Error';
   else shown = v ? (v < 0 ? '−' : '') + money(Math.abs(v)).replace(/\s?€/, '') : '0';
@@ -1375,6 +1377,7 @@ function saveTx(){
   readTx();
   const amt = evalExpr(F.expr);
   if (!(amt > 0)){ shakeEl('#amtbox'); toast(!isFinite(amt) ? 'Revisa la operación' : amt < 0 ? 'El importe no puede ser negativo' : 'Escribe un importe'); return; }
+  if (amt > MAX_AMT){ shakeEl('#amtbox'); toast('Máximo ' + MAX_TXT + ' por movimiento'); return; }
   if (F.type === 'transfer'){
     if (!F.to || F.to === F.acc){ shakeEl('.accsel'); toast('Elige dos cuentas distintas'); return; }
   } else if (!F.cat || !st().cats.some(c => c.id === F.cat && c.type === F.type)){ shakeEl('#cscroll'); toast('Elige una categoría'); return; }
@@ -1706,7 +1709,7 @@ function onEnter(){
   }
   checkUpdate();
 }
-const APP_VERSION = '2026.12.16-5';
+const APP_VERSION = '2026.12.16-6';
 async function checkUpdate(){
   if (!navigator.onLine || location.protocol !== 'https:') return;
   try {
