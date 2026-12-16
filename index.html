@@ -52,19 +52,47 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;in
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--ink)}
 .tn{font-variant-numeric:tabular-nums}
-.wrap{max-width:500px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 20px}
+.wrap{max-width:500px;margin:0 auto;padding:0 16px 20px}
 body.priv .m{filter:blur(7px);transition:filter .2s}
 /* top */
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 2px 12px}
+.top{position:sticky;top:0;z-index:15;margin:0 -16px 6px;padding:calc(12px + env(safe-area-inset-top)) 18px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid transparent;transition:border-color .2s}
+body.scrolled .top{border-bottom-color:var(--line)}
+.tright{display:flex;align-items:center;gap:10px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;max-height:48px;overflow:hidden;transition:max-height .22s ease,opacity .18s ease,margin .22s ease}
+body.scrolled .trow{max-height:0;opacity:0}
+.mrow{display:flex;align-items:center;gap:8px;margin-top:8px;transition:margin .22s ease}
+body.scrolled .mrow{margin-top:0}
+.trow .ibtn{width:42px;height:42px}
+@media (max-width:380px){.sync #syncTxt{display:none}.mpill button{width:36px!important}.mpill .mlab{min-width:0;padding:0 4px!important}.today{padding:0 12px}}
+.today{height:44px;padding:0 15px;border:0;border-radius:99px;background:var(--ink);color:var(--card);font-weight:800;font-size:13.5px;animation:pop .18s ease}
+.today[hidden]{display:none}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.mpill .mlab{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto!important;min-width:136px;padding:0 6px!important;font-weight:800;font-size:14.5px;color:var(--ink)!important}
+.mlab svg{color:var(--ink3)}
+#view.slide-l{animation:slideL .22s ease}
+#view.slide-r{animation:slideR .22s ease}
+@keyframes slideL{from{transform:translateX(26px);opacity:.3}}
+@keyframes slideR{from{transform:translateX(-26px);opacity:.3}}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mm{height:62px;border:1.5px solid transparent;border-radius:16px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:14.5px;position:relative}
+.mm small{font-size:11px;font-weight:700;color:var(--ink3);min-height:13px}
+.mm.cur{border-color:var(--ink3)}
+.mm.on{background:var(--ink);color:var(--card)}
+.mm.on small{color:color-mix(in srgb,var(--card) 70%,transparent)}
+.mm i{position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--s3)}
+.yrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0 14px}
+.yrow b{font-size:20px;font-weight:800;letter-spacing:-.02em;min-width:70px;text-align:center}
+.yrow button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink2)}
 .top h1{margin:0;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
-.mpill{display:inline-flex;align-items:center;gap:2px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
-.mpill button{border:0;background:none;width:32px;height:30px;border-radius:99px;display:grid;place-items:center;color:var(--ink2)}
+.mpill{display:inline-flex;align-items:center;gap:2px;margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
+.mpill button{border:0;background:none;width:40px;height:40px;border-radius:99px;display:grid;place-items:center;color:var(--ink2)}
 .mpill button:active{background:var(--card2)}
-.mpill span{font-weight:700;font-size:13.5px;min-width:112px;text-align:center}
+#mlabel{font-weight:800;font-size:14.5px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#mlabel small{font-size:10.5px;font-weight:700;color:var(--ink3)}
 .topbtns{display:flex;gap:8px;align-items:center}
 .ibtn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink2)}
 .ibtn svg{width:20px;height:20px}
-.sync{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ink3);margin-left:8px;vertical-align:middle}
+.sync{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ink3)}
 .dot.ok{background:var(--good)}.dot.local{background:var(--warn)}.dot.err{background:var(--bad)}
 /* cards */
@@ -367,14 +395,11 @@ body.wel #scroller{padding-bottom:20px}
 </head>
 <body>
 <div id="scroller"><div class="wrap">
-  <header class="top">
-    <div>
-      <h1 id="ttl">Resumen</h1>
-      <div class="mpill"><button data-act="prev" aria-label="Mes anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span id="mlabel"></span><button data-act="next" aria-label="Mes siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
-      <span class="sync"><i class="dot" id="dot"></i><span id="syncTxt">Conectando…</span></span>
-    </div>
-    <div class="topbtns">
-      <button class="ibtn" data-act="priv" aria-label="Ocultar importes" id="privBtn"></button>
+  <header class="top" id="top">
+    <div class="trow"><h1 id="ttl">Resumen</h1><div class="tright"><span class="sync"><i class="dot" id="dot"></i><span id="syncTxt">Conectando…</span></span><button class="ibtn" data-act="priv" aria-label="Ocultar importes" id="privBtn"></button></div></div>
+    <div class="mrow">
+      <div class="mpill"><button data-act="prev" aria-label="Mes anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><button class="mlab" data-act="mpick" aria-haspopup="dialog" aria-label="Elegir mes"><span id="mlabel"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button data-act="next" aria-label="Mes siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      <button class="today" data-act="today" id="todayBtn" hidden>Hoy</button>
     </div>
   </header>
   <main id="view"></main>
@@ -428,7 +453,17 @@ const amtStr = n => n ? String(r2(n)).replace('.', ',') : '';
 const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr = () => dstr(new Date());
 const yestStr = () => { const d = new Date(); d.setDate(d.getDate()-1); return dstr(d); };
-const curYm = () => todayStr().slice(0,7);
+// "Mes financiero": si cobras a final de mes, tu mes puede empezar otro día (p. ej. del 28 al 27).
+let START_DAY = 1;
+const calYm = () => todayStr().slice(0,7);
+function periodOf(ds){ const ym = ds.slice(0,7); return START_DAY > 1 && +ds.slice(8,10) >= START_DAY ? shiftYm(ym, 1) : ym; }
+const curYm = () => periodOf(todayStr());
+function addDays(ds, n){ const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return dstr(d); }
+function dayDiff(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
+function pStart(ym){ if (START_DAY === 1) return ym + '-01'; const pm = shiftYm(ym, -1); return `${pm}-${pad(Math.min(START_DAY, daysIn(pm)))}`; }
+function pEndIncl(ym){ return addDays(pStart(shiftYm(ym, 1)), -1); }
+function pLen(ym){ return dayDiff(pStart(ym), pStart(shiftYm(ym, 1))); }
+function pRange(ym){ const f = ds => new Intl.DateTimeFormat('es-ES', {day:'numeric', month:'short'}).format(new Date(ds + 'T12:00:00')).replace('.', ''); return f(pStart(ym)) + ' – ' + f(pEndIncl(ym)); }
 function shiftYm(ym, n){ const [y,m] = ym.split('-').map(Number); const d = new Date(y, m-1+n, 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; }
 function ymDiff(a, b){ const [ya,ma] = a.split('-').map(Number), [yb,mb] = b.split('-').map(Number); return (yb-ya)*12 + (mb-ma); }
 function ymLabel(ym, o={month:'long'}){ const [y,m] = ym.split('-').map(Number); const s = new Intl.DateTimeFormat('es-ES', o).format(new Date(y, m-1, 1)).replace('.',''); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -476,7 +511,7 @@ const DEF_COLOR = Object.fromEntries(DEFAULT_CATS.map(c => [c.id, c.color]));
 const GOAL_EMOJI = ['🎯','✈️','🏖️','🚗','🏠','💻','🎓','🛟','💍','🎁'];
 function defaults(){
   return { v:2, cats: DEFAULT_CATS.map(c => ({...c})),
-    plan:{mode:'percent', value:20, expected:0},
+    plan:{mode:'percent', value:20, expected:0, startDay:1},
     goals:[], recurring:[], accounts:[{id:'principal', name:'Principal', emoji:'💳', initial:0}] };
 }
 const DEF = defaults();
@@ -495,7 +530,7 @@ function norm(s){
     }
   }
   const accounts = Array.isArray(s.accounts) && s.accounts.length ? s.accounts : d.accounts;
-  return { v:2, cats, plan:{mode:plan.mode, value:plan.value, expected:plan.expected}, goals, recurring: Array.isArray(s.recurring) ? s.recurring : [], accounts };
+  return { v:2, cats, plan:{mode:plan.mode, value:plan.value, expected:plan.expected, startDay: Math.min(28, Math.max(1, Math.round(+plan.startDay || 1)))}, goals, recurring: Array.isArray(s.recurring) ? s.recurring : [], accounts };
 }
 
 /* =================== estado =================== */
@@ -506,17 +541,20 @@ const cats = type => st().cats.filter(c => c.type === type);
 const catById = id => st().cats.find(c => c.id === id) || {id, name:'Sin categoría', emoji:'❔', type:'gasto', limit:0, color:-1};
 const accById = id => st().accounts.find(a => a.id === id) || st().accounts[0];
 const cvar = i => (Number.isInteger(i) && i >= 0 && i < 8) ? `var(--s${i+1})` : 'var(--s0)';
-const monthTx = ym => S.months[ym] || [];
+const monthTx = ym => S.months[ym] || [];   // mes del calendario (cómo se guardan)
+// movimientos de un "mes financiero" (lo que se muestra y se calcula)
+function ptx(ym){ if (START_DAY === 1) return S.months[ym] || []; const a = pStart(ym), b = pStart(shiftYm(ym, 1)); return [...(S.months[shiftYm(ym, -1)] || []), ...(S.months[ym] || [])].filter(t => t.date >= a && t.date < b); }
+function syncStartDay(){ const sd = (S.settings && S.settings.plan && S.settings.plan.startDay) || 1; if (sd !== START_DAY){ const wasCur = S.ym === curYm(); START_DAY = sd; if (wasCur) S.ym = curYm(); } }
 function totals(ym){
   let inc = 0, exp = 0; const by = {};
-  for (const t of monthTx(ym)){
+  for (const t of ptx(ym)){
     if (t.type === 'transfer') continue;
     if (t.type === 'ingreso') inc += t.amount; else exp += t.amount;
     by[t.cat] = (by[t.cat] || 0) + t.amount;
   }
   let fixed = 0; const byVar = {};
-  for (const t of monthTx(ym)) if (t.type === 'gasto'){ if (t.rec) fixed += t.amount; else byVar[t.cat] = (byVar[t.cat] || 0) + t.amount; }
-  return {inc:r2(inc), exp:r2(exp), by, byVar, fixed:r2(fixed), saved:r2(inc-exp), n: monthTx(ym).length};
+  for (const t of ptx(ym)) if (t.type === 'gasto'){ if (t.rec) fixed += t.amount; else byVar[t.cat] = (byVar[t.cat] || 0) + t.amount; }
+  return {inc:r2(inc), exp:r2(exp), by, byVar, fixed:r2(fixed), saved:r2(inc-exp), n: ptx(ym).length};
 }
 // gasto esperado a estas alturas: fijos completos + variable proporcional al mes
 function expectedNow(P, el){ const f = Math.min(P.fixed, P.spendable); return f + (P.spendable - f) * el; }
@@ -528,7 +566,7 @@ function planFor(ym){
   const spendable = Math.max(0, base - target);
   return {...t, base, usingExpected, target:r2(target), spendable:r2(spendable), avail:r2(base - target - t.exp)};
 }
-function elapsed(ym){ const c = curYm(); if (ym < c) return 1; if (ym > c) return 0; return new Date().getDate() / daysIn(ym); }
+function elapsed(ym){ const c = curYm(); if (ym < c) return 1; if (ym > c) return 0; return (dayDiff(pStart(ym), todayStr()) + 1) / pLen(ym); }
 function accBalance(id){
   const a = accById(id); let b = a.initial || 0; const first = st().accounts[0].id;
   for (const arr of Object.values(S.months)) for (const t of arr){
@@ -559,7 +597,7 @@ function avgPrev(ym, n=3, key='byVar'){
   // media por categoría de los n meses anteriores con datos
   const res = {}; let cnt = 0;
   for (let i = 1; i <= 12 && cnt < n; i++){
-    const m = shiftYm(ym, -i); if (!monthTx(m).length) continue; cnt++;
+    const m = shiftYm(ym, -i); if (!ptx(m).length) continue; cnt++;
     const t = totals(m); for (const [k,v] of Object.entries(t[key])) res[k] = (res[k] || 0) + v;
   }
   if (!cnt) return null;
@@ -605,7 +643,7 @@ function applyDocs(docs){
 function demoData(){
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pick = a => a[Math.floor(rnd()*a.length)];
-  const months = {}, now = curYm(), today = new Date().getDate(); let n = 0;
+  const months = {}, now = calYm(), today = new Date().getDate(); let n = 0;
   const VAR = [['super',[18,85],9,['Mercadona','Lidl','Carrefour','']],['restaurantes',[14,55],5,['Cena con amigos','Menú del día','']],['transporte',[20,55],3,['Gasolina','Abono transporte']],
     ['ocio',[10,60],4,['Cine','Concierto','Escape room','']],['ropa',[25,80],1,['Zapatillas','']],['salud',[8,35],1,['Farmacia']],['otros',[5,30],1,['Regalo','']]];
   for (let k = 5; k >= 0; k--){
@@ -735,13 +773,15 @@ function upsertTx(tx, oldYm){
   const arr = monthTx(ym).filter(t => t.id !== tx.id); arr.push(tx); setMonth(ym, arr);
 }
 function delTx(id, ym){ setMonth(ym, monthTx(ym).filter(t => t.id !== id)); }
-function pendingRec(ym){ const tx = monthTx(ym); return st().recurring.filter(r => (!r.from || ym >= r.from) && !tx.some(t => t.rec === r.id)); }
+function pendingRec(ym){ const tx = ptx(ym); return st().recurring.filter(r => (!r.from || ym >= r.from) && !tx.some(t => t.rec === r.id)); }
+function recDate(r, ym){ const day = r.day || 1; const cm = START_DAY > 1 && day >= START_DAY ? shiftYm(ym, -1) : ym; return `${cm}-${pad(Math.min(day, daysIn(cm)))}`; }
 function addPendingRec(ym){
   const list = pendingRec(ym); if (!list.length) return;
-  const before = monthTx(ym); const arr = [...before];
-  for (const r of list) arr.push(clean({id:uid(), type:r.type, amount:r.amount, cat:r.cat, note:r.note || '', date:`${ym}-${pad(Math.min(r.day || 1, daysIn(ym)))}`, ts:Date.now(), rec:r.id, acc:r.acc}));
-  setMonth(ym, arr); render();
-  toast(`${list.length} fijo${list.length>1?'s':''} añadido${list.length>1?'s':''}`, () => { setMonth(ym, before); render(); });
+  const add = {}, before = {};
+  for (const r of list){ const tx = clean({id:uid(), type:r.type, amount:r.amount, cat:r.cat, note:r.note || '', date:recDate(r, ym), ts:Date.now(), rec:r.id, acc:r.acc}); (add[tx.date.slice(0,7)] = add[tx.date.slice(0,7)] || []).push(tx); }
+  for (const [cm, arr] of Object.entries(add)){ before[cm] = monthTx(cm); setMonth(cm, [...monthTx(cm), ...arr]); }
+  render();
+  toast(`${list.length} fijo${list.length>1?'s':''} añadido${list.length>1?'s':''}`, () => { for (const [cm, arr] of Object.entries(before)) setMonth(cm, arr); render(); });
 }
 const clean = o => { for (const k in o) if (o[k] === undefined || o[k] === '') delete o[k]; return o; };
 
@@ -872,8 +912,8 @@ const sortTx = arr => [...arr].sort((a,b) => b.date.localeCompare(a.date) || (b.
 const anyData = () => Object.values(S.months).some(a => a.length);
 
 function viewHome(){
-  const ym = S.ym, P = planFor(ym), isCur = ym === curYm(), el = elapsed(ym), tx = monthTx(ym);
-  const dleft = isCur ? daysIn(ym) - new Date().getDate() + 1 : 0;
+  const ym = S.ym, P = planFor(ym), isCur = ym === curYm(), el = elapsed(ym), tx = ptx(ym);
+  const dleft = isCur ? pLen(ym) - dayDiff(pStart(ym), todayStr()) : 0;
   const used = P.spendable > 0 ? P.exp / P.spendable : 0;
   let h = '';
   h += installBanner() + backupBanner();
@@ -892,7 +932,7 @@ function viewHome(){
     <div class="perday">${P.base <= 0 ? '<span>Añade ingresos o pon tus ingresos previstos en Plan</span>'
       : isCur ? `<span>≈ ${M(Math.max(0,P.avail)/dleft)}/día · ${dleft} día${dleft>1?'s':''}</span>${paceChip}` : `<span>Presupuesto de gasto: ${M0(P.spendable)}</span>`}</div>
     ${P.spendable > 0 ? `<div class="pace"><i class="${used > 1 ? 'over' : ''}" style="width:${Math.min(100, used*100)}%"></i>${isCur ? `<b style="left:calc(${Math.min(1, expectedNow(P, el)/P.spendable)*100}% - 1px)"></b>` : ''}</div>
-    <div class="pace-l"><span>Gastado ${M0(P.exp)} de ${M0(P.spendable)}</span><span>${isCur ? `Día ${new Date().getDate()} de ${daysIn(ym)}` : pct(used)}</span></div>` : ''}
+    <div class="pace-l"><span>Gastado ${M0(P.exp)} de ${M0(P.spendable)}</span><span>${isCur ? `Día ${dayDiff(pStart(ym), todayStr()) + 1} de ${pLen(ym)}` : pct(used)}</span></div>` : ''}
     <div class="hstats">
       <div><span>Ingresos</span><b>${M0(P.inc)}</b></div>
       <div><span>Gastos</span><b>${M0(P.exp)}</b></div>
@@ -976,16 +1016,16 @@ function insights(ym){
 
 function viewList(){
   const ym = S.ym, t = totals(ym);
-  let tx = sortTx(monthTx(ym));
+  let tx = sortTx(ptx(ym));
   if (S.filter !== 'all') tx = tx.filter(x => x.type === S.filter);
   if (S.fcat) tx = tx.filter(x => x.cat === S.fcat);
   if (S.q){ const q = S.q.toLowerCase(); tx = tx.filter(x => (x.note || '').toLowerCase().includes(q) || catById(x.cat).name.toLowerCase().includes(q) || String(x.amount).replace('.',',').includes(q)); }
-  const used = [...new Set(monthTx(ym).filter(x => x.type !== 'transfer' && (S.filter === 'all' || x.type === S.filter)).map(x => x.cat))];
+  const used = [...new Set(ptx(ym).filter(x => x.type !== 'transfer' && (S.filter === 'all' || x.type === S.filter)).map(x => x.cat))];
   let h = `<label class="search">${IC.search}<input id="q" type="search" placeholder="Buscar nota, categoría o importe" value="${esc(S.q)}" autocomplete="off"></label>
-    <div class="chips">${[['all','Todos'],['gasto','Gastos'],['ingreso','Ingresos'],['transfer','Transferencias']].filter(([k]) => k !== 'transfer' || monthTx(ym).some(x => x.type === 'transfer')).map(([k,l]) => `<button class="fc ${S.filter===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}
+    <div class="chips">${[['all','Todos'],['gasto','Gastos'],['ingreso','Ingresos'],['transfer','Transferencias']].filter(([k]) => k !== 'transfer' || ptx(ym).some(x => x.type === 'transfer')).map(([k,l]) => `<button class="fc ${S.filter===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}
     ${used.map(id => { const c = catById(id); return `<button class="fc ${S.fcat===id?'on':''}" data-act="fcat" data-id="${esc(id)}">${esc(c.emoji)} ${esc(c.name)}</button>`; }).join('')}</div>
     <div class="msum"><div><span>Ingresos</span><b style="color:var(--good)">${M0(t.inc)}</b></div><div><span>Gastos</span><b>${M0(t.exp)}</b></div><div><span>Balance</span><b>${M0(t.saved)}</b></div></div>`;
-  if (!tx.length) return h + `<section class="card"><div class="empty"><div class="e">🗒️</div>${monthTx(ym).length ? 'Nada coincide con tu búsqueda.' : 'No hay movimientos este mes.'}</div></section>`;
+  if (!tx.length) return h + `<section class="card"><div class="empty"><div class="e">🗒️</div>${ptx(ym).length ? 'Nada coincide con tu búsqueda.' : 'No hay movimientos este mes.'}</div></section>`;
   const groups = {}; for (const x of tx) (groups[x.date] = groups[x.date] || []).push(x);
   for (const d of Object.keys(groups)){
     const g = groups[d], dt = g.reduce((a,x) => a + (x.type === 'gasto' ? -x.amount : x.type === 'ingreso' ? x.amount : 0), 0);
@@ -999,13 +1039,13 @@ function viewRep(){
   return h + (S.range === '1' ? repMonth() : repRange(+S.range));
 }
 function deltaHtml(now, prev, invert){
-  if (!(prev > 0)) return '<small>—</small>';
+  if (!(prev >= 30)) return '<small>—</small>'; // con un mes anterior casi vacío el % no dice nada
   const d = now / prev - 1; const up = d > 0;
   return `<span class="delta ${invert ? (up ? 'down' : 'up') : (up ? 'up' : 'down')}">${up ? '▲' : '▼'} ${Math.abs(Math.round(d*100))} %</span> <small>vs ${esc(ymLabel(shiftYm(S.ym,-1),{month:'short'}))}</small>`;
 }
 function repMonth(){
   const ym = S.ym, P = planFor(ym), prev = shiftYm(ym, -1), Pp = totals(prev);
-  const n = daysIn(ym), isCur = ym === curYm(), today = isCur ? new Date().getDate() : n;
+  const n = pLen(ym), isCur = ym === curYm(), today = isCur ? dayDiff(pStart(ym), todayStr()) + 1 : n;
   if (!P.n) return `<section class="card"><div class="empty"><div class="e">📊</div>Sin movimientos en ${esc(ymLabel(ym))}.<br>Los informes aparecerán cuando apuntes gastos.</div></section>`;
   const dayAvg = P.exp / (ym > curYm() ? 1 : today);
   let h = `<div class="kpis">
@@ -1014,7 +1054,7 @@ function repMonth(){
     <div class="kpi"><span>Tasa de ahorro</span><b>${P.inc > 0 ? pct(P.saved/P.inc) : '—'}</b><small>${M0(P.saved)}</small></div></div>`;
   // donut
   const cs = cats('gasto').map(c => ({c, v: P.by[c.id] || 0})).filter(x => x.v > 0).sort((a,b) => b.v - a.v);
-  const unknown = Object.entries(P.by).filter(([id]) => !st().cats.some(c => c.id === id) && monthTx(ym).some(t => t.cat === id && t.type === 'gasto')).reduce((a,[,v]) => a+v, 0);
+  const unknown = Object.entries(P.by).filter(([id]) => !st().cats.some(c => c.id === id) && ptx(ym).some(t => t.cat === id && t.type === 'gasto')).reduce((a,[,v]) => a+v, 0);
   const top = cs.slice(0,5), rest = cs.slice(5).reduce((a,x) => a + x.v, 0) + unknown;
   const items = top.map(x => ({name:x.c.name, val:x.v, color:cvar(x.c.color), id:x.c.id})); if (rest > 0) items.push({name:'Resto', val:rest, color:'var(--s0)', id:null});
   if (items.length){
@@ -1022,17 +1062,17 @@ function repMonth(){
       ${tbl(['Categoría','Importe','%', 'Mes ant.'], cs.map(x => [esc(x.c.emoji+' '+x.c.name), money(x.v), Math.round(x.v/P.exp*100)+' %', money(Pp.by[x.c.id] || 0)]))}</section>`;
   }
   // acumulado
-  const cumArr = (m, upto) => { const dn = daysIn(m), d = Array(dn).fill(0); for (const t of monthTx(m)) if (t.type === 'gasto') d[+t.date.slice(8)-1] += t.amount; let a = 0; return d.map((v,i) => i < upto ? (a += v) : null); };
-  const cur = cumArr(ym, today), pv = cumArr(prev, daysIn(prev)), N = Math.max(n, pv.length);
+  const cumArr = (m, upto) => { const dn = pLen(m), s0 = pStart(m), d = Array(dn).fill(0); for (const t of ptx(m)) if (t.type === 'gasto'){ const k = dayDiff(s0, t.date); if (k >= 0 && k < dn) d[k] += t.amount; } let a = 0; return d.map((v,i) => i < upto ? (a += v) : null); };
+  const cur = cumArr(ym, today), pv = cumArr(prev, pLen(prev)), N = Math.max(n, pv.length);
   const ser = [{name:esc(ymLabel(ym)), color:'var(--s1)', vals:[...cur, ...Array(N - cur.length).fill(null)], end:true, w:2.5},
                {name:esc(ymLabel(prev)), color:'var(--s0)', vals:[...pv, ...Array(N - pv.length).fill(null)], w:2}];
   if (P.spendable > 0) ser.push({name:'Ritmo presupuesto', color:'var(--ink3)', vals:Array.from({length:N}, (_,i) => i < n ? Math.min(P.fixed,P.spendable) + (P.spendable - Math.min(P.fixed,P.spendable)) * (i+1)/n : null), dash:true, w:1.5, nodot:true});
   h += `<section class="card"><div class="ch"><h3>Gasto acumulado</h3><span class="sub">día a día</span></div>
     <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>${esc(ymLabel(ym))}</span><span><i class="ln" style="background:var(--s0)"></i>${esc(ymLabel(prev))}</span>${P.spendable > 0 ? '<span><i class="dash"></i>Ritmo presupuesto</span>' : ''}</div>
-    ${lineChart('cum', {n:N, series:ser, xl:{ticks:[0,9,19,N-1], fmt:i => String(i+1)}, tip:i => `<b>Día ${i+1}</b>` + ser.filter(s => s.vals[i] != null).map(s => tipRow(s.color, s.name.replace(/&amp;/g,'&'), money0(s.vals[i]), s.dash)).join('')})}
+    ${lineChart('cum', {n:N, series:ser, xl:{ticks:[0,9,19,n-1], fmt:i => String(+addDays(pStart(ym), i).slice(8))}, tip:i => `<b>${esc(shortDate(addDays(pStart(ym), i)))}</b>` + ser.filter(s => s.vals[i] != null).map(s => tipRow(s.color, s.name.replace(/&amp;/g,'&'), money0(s.vals[i]), s.dash)).join('')})}
     <p class="hint">${P.spendable > 0 ? ((() => { const ideal = ser[2].vals[today-1]; return cur[today-1] > ideal ? `Vas <b class="m">${money0(cur[today-1] - ideal)}</b> por encima del ritmo ideal (fijos + gasto repartido por días).` : `Vas <b class="m">${money0(ideal - cur[today-1])}</b> por debajo del ritmo ideal. ¡Bien!`; })()) : 'Define tus ingresos y objetivo en Plan para ver el ritmo ideal.'}</p></section>`;
   // por día de la semana
-  const wd = Array(7).fill(0); for (const t of monthTx(ym)) if (t.type === 'gasto' && !t.rec) wd[(new Date(t.date+'T12:00:00').getDay() + 6) % 7] += t.amount;
+  const wd = Array(7).fill(0); for (const t of ptx(ym)) if (t.type === 'gasto' && !t.rec) wd[(new Date(t.date+'T12:00:00').getDay() + 6) % 7] += t.amount;
   if (wd.some(v => v > 0)){
     const L = ['L','M','X','J','V','S','D'], LF = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'], LP = ['lunes','martes','miércoles','jueves','viernes','sábados','domingos'];
     const mxI = wd.indexOf(Math.max(...wd));
@@ -1041,7 +1081,7 @@ function repMonth(){
       <p class="hint">Los <b>${LP[mxI]}</b> son tu día más caro este mes.</p></section>`;
   }
   // top gastos
-  const big = monthTx(ym).filter(t => t.type === 'gasto').sort((a,b) => b.amount - a.amount).slice(0,5);
+  const big = ptx(ym).filter(t => t.type === 'gasto').sort((a,b) => b.amount - a.amount).slice(0,5);
   if (big.length) h += `<section class="card"><div class="ch"><h3>Gastos más grandes</h3></div>${big.map(t => txRow(t, {date:true})).join('')}</section>`;
   return h;
 }
@@ -1097,7 +1137,10 @@ function viewPlan(){
     <div class="seg" style="margin-bottom:12px"><button class="${p.mode==='percent'?'on':''}" data-act="planmode" data-m="percent">% de ingresos</button><button class="${p.mode==='fixed'?'on':''}" data-act="planmode" data-m="fixed">Cantidad fija</button></div>
     <div class="g2"><label class="field">${p.mode==='percent' ? 'Ahorrar (%)' : 'Ahorrar al mes'}<span class="${p.mode==='percent'?'':'euro'}"><input inputmode="decimal" data-plan="value" value="${esc(amtStr(p.value))}" placeholder="${p.mode==='percent'?'20':'300'}"></span></label>
     <label class="field">Ingresos previstos<span class="euro"><input inputmode="decimal" data-plan="expected" value="${esc(amtStr(p.expected))}" placeholder="1.800"></span></label></div>
-    <p class="hint">Los previstos se usan hasta que apuntes los ingresos reales del mes.</p>`;
+    <p class="hint">Los previstos se usan hasta que apuntes los ingresos reales del mes.</p>
+    <label class="field" style="margin-top:12px">Tu mes empieza el día
+      <select data-sd="1">${Array.from({length:28}, (_,i) => `<option value="${i+1}" ${(p.startDay || 1) === i+1 ? 'selected' : ''}>${i === 0 ? '1 (mes normal)' : 'Día ' + (i+1)}</option>`).join('')}</select></label>
+    <p class="hint">¿Cobras a final de mes? Elige el día en que cobras y ese dinero contará para el mes siguiente.${(p.startDay || 1) > 1 ? ` Ahora: <b>${esc(ymLabel(curYm()))} = ${esc(pRange(curYm()))}</b>.` : ' Ejemplo con el 28: “Enero” irá del 28 dic al 27 ene.'}</p>`;
   if (P.base > 0){
     const W = P.base || 1, sv = Math.max(0, P.target), lm = Math.min(sumLim, Math.max(0, W - sv)), fr = Math.max(0, W - sv - lm);
     h += `<div class="stack">${sv ? `<i style="width:${sv/W*100}%;background:var(--s3)"></i>` : ''}${lm ? `<i style="width:${lm/W*100}%;background:var(--s1)"></i>` : ''}${fr ? `<i style="width:${fr/W*100}%;background:var(--s0)"></i>` : ''}</div>
@@ -1157,7 +1200,9 @@ const TITLES = {home:'Resumen', list:'Movimientos', rep:'Informes', plan:'Plan'}
 function render(){
   CH = {};
   $('#ttl').textContent = TITLES[S.tab];
-  $('#mlabel').textContent = ymFull(S.ym);
+  syncStartDay();
+  $('#mlabel').innerHTML = esc(innerWidth < 370 ? ymLabel(S.ym, {month:'short'}) + ' ' + S.ym.slice(0,4) : ymFull(S.ym)) + (START_DAY > 1 ? `<small>${esc(pRange(S.ym))}</small>` : '');
+  $('#todayBtn').hidden = S.ym === curYm() || !!S.welcome;
   document.body.classList.toggle('priv', S.priv);
   $('#privBtn').innerHTML = S.priv ? IC.eyeoff : IC.eye;
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
@@ -1267,14 +1312,14 @@ function amtBlock(){ return `<div class="amtd" id="amtbox"><div class="ex" id="a
 /* ---- movimiento ---- */
 function openTx(tx, preset){
   if (!S.ready || S.welcome) return;
-  const defDate = S.ym === curYm() ? todayStr() : (S.ym < curYm() ? `${S.ym}-${pad(daysIn(S.ym))}` : `${S.ym}-01`);
+  const defDate = S.ym === curYm() ? todayStr() : (S.ym < curYm() ? pEndIncl(S.ym) : pStart(S.ym));
   const a0 = st().accounts[0].id;
-  F = tx ? {kind:'tx', id:tx.id, type:tx.type, expr:amtStr(tx.amount), cat:tx.cat || '', acc:tx.acc || a0, to:tx.to || '', note:tx.note || '', date:tx.date, ts:tx.ts, rec:tx.rec || '', oldYm:tx.date.slice(0,7), fixed:false, showNote:!!tx.note}
+  F = tx ? {kind:'tx', id:tx.id, type:tx.type, expr:amtStr(tx.amount), cat:tx.cat || '', acc:tx.acc || a0, to:tx.to || '', note:tx.note || '', date:tx.date, ts:tx.ts, rec:tx.rec || '', oldYm:tx.date.slice(0,7), origDate:tx.date, fixed:false, showNote:!!tx.note}
          : {kind:'tx', type:'gasto', expr:'', cat:'', acc:a0, to:'', note:'', date:defDate, fixed:false, showNote:false, ...(preset || {})};
   renderTxSheet();
 }
 function txSheetBody(){
-  const isT = F.type === 'transfer', ym = (F.date || todayStr()).slice(0,7), t = totals(ym);
+  const isT = F.type === 'transfer', ym = periodOf(F.date || todayStr()), t = totals(ym);
   let mid = '';
   if (isT){
     const opts = sel => st().accounts.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.emoji)} ${esc(a.name)}</option>`).join('');
@@ -1283,7 +1328,7 @@ function txSheetBody(){
     const u = catUsage(F.type), list = [...cats(F.type)].sort((a,b) => (u[b.id] || 0) - (u[a.id] || 0));
     mid = `<div class="cscroll" id="cscroll">${list.map(c => {
       let sm = '';
-      if (F.type === 'gasto' && c.limit > 0){ const left = c.limit - (t.by[c.id] || 0) + (F.id && F.cat === c.id && F.oldYm === ym ? (evalExpr(F.expr) || 0) : 0); sm = `<small class="${left < 0 ? 'bad' : ''} m">${left < 0 ? '−' + money0(-left) : money0(left)}</small>`; }
+      if (F.type === 'gasto' && c.limit > 0){ const left = c.limit - (t.by[c.id] || 0) + (F.id && F.cat === c.id && F.origDate && periodOf(F.origDate) === ym ? (evalExpr(F.expr) || 0) : 0); sm = `<small class="${left < 0 ? 'bad' : ''} m">${left < 0 ? '−' + money0(-left) : money0(left)}</small>`; }
       return `<button class="cc ${F.cat === c.id ? 'on' : ''}" data-act="pickcat" data-id="${esc(c.id)}"><span class="tile tint" style="--c:${cvar(c.color)}">${esc(c.emoji)}</span><span>${esc(c.name)}</span>${sm}</button>`;
     }).join('')}</div>`;
   }
@@ -1335,21 +1380,22 @@ function saveTx(){
   const snapBefore = {[ym]: monthTx(ym), ...(oldYm && oldYm !== ym ? {[oldYm]: monthTx(oldYm)} : {})};
   upsertTx(tx, oldYm);
   closeSheet();
-  if (!wasEdit && ym !== S.ym) S.ym = ym;
+  const pym = periodOf(tx.date);
+  if (!wasEdit && pym !== S.ym) S.ym = pym;
   render();
   const undo = () => { for (const [m, arr] of Object.entries(snapBefore)) setMonth(m, arr); render(); };
   if (tx.type === 'gasto'){
     const c = catById(tx.cat);
-    if (c.limit > 0){ const left = c.limit - (totals(ym).by[c.id] || 0); toast(left < 0 ? `⚠ Te has pasado ${money0(-left)} en ${c.name}` : `${money(amt)} · quedan ${money0(left)} en ${c.name}`, undo); }
+    if (c.limit > 0){ const left = c.limit - (totals(pym).by[c.id] || 0); toast(left < 0 ? `⚠ Te has pasado ${money0(-left)} en ${c.name}` : `${money(amt)} · quedan ${money0(left)} en ${c.name}`, undo); }
     else toast(`${wasEdit ? 'Guardado' : 'Gasto apuntado'} · ${money(amt)}`, undo);
   } else toast(wasEdit ? 'Cambios guardados' : tx.type === 'ingreso' ? `Ingreso de ${money(amt)} apuntado` : 'Transferencia apuntada', undo);
 }
 function quickAdd(t){
   const tx = clean({id:uid(), type:t.type, amount:t.amount, cat:t.cat, note:t.note, date:todayStr(), ts:Date.now(), acc:t.acc});
   const ym = tx.date.slice(0,7), before = monthTx(ym);
-  upsertTx(tx); S.ym = ym; render(); vib();
+  upsertTx(tx); S.ym = periodOf(tx.date); render(); vib();
   const c = catById(t.cat);
-  const left = t.type === 'gasto' && c.limit > 0 ? c.limit - (totals(ym).by[c.id] || 0) : null;
+  const left = t.type === 'gasto' && c.limit > 0 ? c.limit - (totals(periodOf(tx.date)).by[c.id] || 0) : null;
   toast(`${t.note || c.name} · ${money(t.amount)}${left != null ? (left < 0 ? ' · ⚠ límite superado' : ` · quedan ${money0(left)}`) : ''}`, () => { setMonth(ym, before); render(); });
 }
 
@@ -1453,8 +1499,43 @@ async function restoreBackup(text){
   for (const [ym, arr] of Object.entries(j.months)) if (/^\d{4}-\d{2}$/.test(ym) && Array.isArray(arr)) months[ym] = arr.filter(t => t && typeof t.amount === 'number' && /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') && ['gasto','ingreso','transfer'].includes(t.type));
   for (const ym of new Set([...Object.keys(S.months), ...Object.keys(months)])) setMonth(ym, months[ym] || []);
   if (j.settings){ S.settings = norm(j.settings); save('settings', S.settings); }
-  setDemo(false); closeSheet(); render(); toast('Copia restaurada');
+  setDemo(false); markBackup(); closeSheet(); render(); toast('Copia restaurada');
 }
+
+/* =================== navegación entre meses =================== */
+function goMonth(d, anim = true){
+  S.ym = shiftYm(S.ym, d); S.fcat = ''; S.donutSel = null; render(); vib();
+  if (anim){ const v = $('#view'); v.classList.remove('slide-l','slide-r'); void v.offsetWidth; v.classList.add(d > 0 ? 'slide-l' : 'slide-r'); setTimeout(() => v.classList.remove('slide-l','slide-r'), 260); }
+}
+function setMonthTo(ym){ if (ym === S.ym) return; const d = ym > S.ym ? 1 : -1; S.ym = shiftYm(ym, -d); goMonth(d); }
+function openMonthPicker(year){
+  F = {kind:'mpick', year: year || +S.ym.slice(0,4)};
+  const y = F.year, cur = curYm();
+  const names = Array.from({length:12}, (_,i) => ymLabel(`${y}-${pad(i+1)}`, {month:'short'}).replace('.',''));
+  openSheet('Elegir mes', `
+    <div class="yrow"><button data-act="myear" data-d="-1" aria-label="Año anterior">${'<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 18l-6-6 6-6\"/></svg>'}</button><b>${y}</b><button data-act="myear" data-d="1" aria-label="Año siguiente">${'<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18l6-6-6-6\"/></svg>'}</button></div>
+    <div class="mgrid">${names.map((n,i) => { const ym = `${y}-${pad(i+1)}`, has = ptx(ym).length > 0, exp = has ? totals(ym).exp : 0;
+      return `<button class="mm ${ym === S.ym ? 'on' : ''} ${ym === cur ? 'cur' : ''}" data-act="mset" data-ym="${ym}">${has ? '<i></i>' : ''}<span>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</span><small class="m">${has ? money0(exp) : ''}</small></button>`; }).join('')}</div>
+    <p class="hint" style="text-align:center">● meses con movimientos · debajo, lo gastado${START_DAY > 1 ? `<br>Tus meses empiezan el día ${START_DAY} (cámbialo en Plan)` : ""}</p>
+    ${S.ym !== cur ? '<button class="btn block" data-act="today" style="margin-top:10px">Ir al mes actual</button>' : ''}`);
+}
+// deslizar para cambiar de mes (Resumen y Movimientos)
+(() => {
+  let st = null; const v = $('#view');
+  v.addEventListener('touchstart', e => {
+    st = null;
+    if (!['home','list'].includes(S.tab) || S.welcome || e.touches.length !== 1) return;
+    if (e.target.closest('.qrow,.chips,.accs,.chart,.cscroll,.hist,input,textarea,select,button.q')) return;
+    const t = e.touches[0]; if (t.clientX < 24 || t.clientX > innerWidth - 24) return; // bordes: gesto del sistema
+    st = {x:t.clientX, y:t.clientY, t:Date.now()};
+  }, {passive:true});
+  v.addEventListener('touchend', e => {
+    if (!st) return; const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, dt = Date.now() - st.t; st = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && dt < 700) goMonth(dx < 0 ? 1 : -1);
+  }, {passive:true});
+})();
+// cabecera compacta al hacer scroll
+(() => { const sc = $('#scroller'); if (!sc) return; const upd = () => document.body.classList.toggle('scrolled', sc.scrollTop > 24); sc.addEventListener('scroll', upd, {passive:true}); })();
 
 /* =================== eventos =================== */
 function armed(el, msg){ if (el.dataset.armed) return true; el.dataset.armed = '1'; const old = el.innerHTML; el.textContent = msg; setTimeout(() => { if (el.isConnected){ delete el.dataset.armed; el.innerHTML = old; } }, 3000); return false; }
@@ -1463,8 +1544,12 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act;
   switch (a){
     case 'tab': S.tab = el.dataset.tab; S.donutSel = null; render(); $('#scroller').scrollTop = 0; break;
-    case 'prev': S.ym = shiftYm(S.ym, -1); S.fcat = ''; S.donutSel = null; render(); break;
-    case 'next': S.ym = shiftYm(S.ym, 1); S.fcat = ''; S.donutSel = null; render(); break;
+    case 'prev': goMonth(-1); break;
+    case 'next': goMonth(1); break;
+    case 'mpick': openMonthPicker(); break;
+    case 'myear': openMonthPicker(F.year + (+el.dataset.d)); break;
+    case 'mset': { const ym = el.dataset.ym; closeSheet(); setMonthTo(ym); break; }
+    case 'today': if (!$('#sw').hidden) closeSheet(); setMonthTo(curYm()); break;
     case 'priv': S.priv = !S.priv; try { localStorage.setItem('mc-priv', S.priv ? '1' : '0'); } catch(e){} render(); break;
     case 'add': openTx(null); break;
     case 'close': closeSheet(); break;
@@ -1564,6 +1649,11 @@ document.addEventListener('change', e => {
     if ((catById(id).limit || 0) === nv) return;
     mutSettings(s => { const c = s.cats.find(x => x.id === id); if (c) c.limit = nv; });
     toast(nv ? `Límite de ${catById(id).name}: ${money0(nv)}` : `${catById(id).name}: sin límite`);
+  } else if (t.dataset.sd){
+    const v = Math.min(28, Math.max(1, +t.value || 1));
+    if ((st().plan.startDay || 1) === v) return;
+    mutSettings(s => { s.plan.startDay = v; });
+    toast(v === 1 ? 'Tus meses vuelven a ir del 1 al último día' : `Tus meses empiezan ahora el día ${v}`);
   } else if (t.dataset.plan){
     const f = t.dataset.plan; let v = parseAmt(t.value); if (!(v >= 0)) v = 0;
     if (f === 'value' && st().plan.mode === 'percent') v = Math.min(100, v);
@@ -1574,6 +1664,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   const open = !$('#sw').hidden;
   if (e.key === 'Escape' && open){ closeSheet(); return; }
+  if (!open && !S.welcome && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){ goMonth(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (open && F && (F.kind === 'tx' || F.kind === 'contrib')){
     const inField = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
     if (e.key === 'Enter' && (!inField || e.target.id === 'fNote')){ e.preventDefault(); if (e.target.id === 'fNote') readTx(); F.kind === 'tx' ? saveTx() : saveContrib(); return; }
@@ -1596,7 +1687,7 @@ function onEnter(){
   }
   checkUpdate();
 }
-const APP_VERSION = '2026.12.16-1';
+const APP_VERSION = '2026.12.16-2';
 async function checkUpdate(){
   if (!navigator.onLine || location.protocol !== 'https:') return;
   try {
