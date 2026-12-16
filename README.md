@@ -43,18 +43,20 @@ Funciona en cualquier navegador y se instala como una app normal: en iPhone, Saf
 - Objetivo de ahorro mensual (porcentaje de los ingresos o cantidad fija)
 - Límites por categoría, con sugerencia automática según tu gasto medio
 - Metas de ahorro con cuánto apartar al mes para llegar a la fecha
-- Movimientos fijos mensuales que se añaden con un toque
+- Movimientos fijos mensuales que se añaden con un toque (o se saltan un mes concreto), con plantilla editable
+- Metas vinculadas al saldo de una cuenta, si quieres que se actualicen solas
 - Varias cuentas y tarjetas, con transferencias entre ellas
 
-**Y además:** selector de meses (o desliza a los lados) y botón *Hoy*, modo oscuro, modo privacidad (oculta los importes), funciona sin conexión, exportación a CSV y copia de seguridad.
+**Y además:** selector de meses (o desliza a los lados) y botón *Hoy*, modo oscuro, modo privacidad (oculta los importes), funciona sin conexión, exportar a CSV e importar el CSV de tu banco, y copia de seguridad.
 
 ## 🛠️ Cómo está hecha
 
-- **Un solo archivo HTML** con JavaScript sin frameworks ni dependencias
+- **HTML, CSS y JavaScript sin frameworks ni dependencias**: `index.html`, `app.css`, `app.js` (pantallas) y `core.js` (fechas, "mes financiero", importes y CSV, sin pantalla)
 - **Gráficas propias en SVG**, interactivas al tocar
 - **PWA**: manifest y service worker para instalarla y usarla sin conexión
 - **Datos en `localStorage`**: nada sale del dispositivo
-- **Privada por diseño**: sin dependencias ni recursos externos (la fuente va incluida) y con una política de seguridad (CSP) que impide a la app conectarse a ningún otro sitio
+- **Privada por diseño**: sin dependencias ni recursos externos (la fuente va incluida) y con una política de seguridad (CSP) que impide a la app conectarse a otros sitios y ejecutar scripts que no sean los suyos
+- **Pruebas** del núcleo con el test runner de Node: `node --test`
 - Desarrollada con la ayuda de IA ([Claude](https://claude.ai)), con diseño, requisitos y pruebas iterados a mano
 
 ## 🚀 Ejecutarla en local
@@ -65,6 +67,8 @@ cd mis-cuentas
 python3 -m http.server 8000
 # abre http://localhost:8000
 ```
+
+Para publicar una versión nueva, cambia el número `?v=` en `index.html` (los tres archivos) y el de `version.json`: la app lo detecta y se actualiza sola.
 
 ## 📄 Licencia
 
