@@ -373,3 +373,7 @@ body.wel #scroller{padding-bottom:20px}
 
 /* el atributo hidden siempre oculta, aunque el elemento tenga display propio */
 [hidden]{display:none!important}
+
+/* botón de icono pidiendo confirmación ("¿Borrar?"): se ensancha para que el texto quepa entero */
+.ibtn[data-armed]{width:auto;padding:0 14px;white-space:nowrap;font-size:14px;font-weight:800;color:var(--bad);border-color:var(--bad);background:var(--bad-soft);animation:none}
+[data-armed]{white-space:nowrap}
