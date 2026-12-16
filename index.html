@@ -309,13 +309,14 @@ nav.tabs .in{max-width:500px;margin:0 auto;display:grid;grid-template-columns:1f
 .sw{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sw[hidden]{display:none}
 .bd{position:absolute;inset:0;background:rgba(6,10,8,.5);animation:fade .2s}
-.sheet{position:relative;width:100%;max-width:500px;max-height:94vh;overflow:auto;background:var(--card);border-radius:26px 26px 0 0;padding:0 16px calc(14px + env(safe-area-inset-bottom));animation:up .26s cubic-bezier(.2,.9,.3,1);overscroll-behavior:contain}
+.sheet{position:relative;width:100%;max-width:500px;max-height:94%;overflow:auto;background:var(--card);border-radius:26px 26px 0 0;padding:0 16px calc(14px + env(safe-area-inset-bottom));animation:up .26s cubic-bezier(.2,.9,.3,1);overscroll-behavior:contain}
 .shead{position:sticky;top:0;background:var(--card);z-index:2;padding:8px 0 10px;touch-action:none}
 .grab{width:42px;height:5px;border-radius:9px;background:var(--line);background:color-mix(in srgb,var(--ink) 16%,transparent);margin:0 auto 10px}
 .shead .r{display:flex;align-items:center;gap:8px}
 .shead h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;flex:1}
 @keyframes up{from{transform:translateY(60px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
+.sheet.dragging{transition:none!important}
 .amtd{text-align:center;padding:6px 0 10px}
 .amtd .ex{font-size:13px;font-weight:600;color:var(--ink3);min-height:18px}
 .amtd .v{font-size:46px;font-weight:800;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}
@@ -1247,15 +1248,73 @@ $('#toastBtn').addEventListener('click', () => { if (undoFn){ const f = undoFn; 
 let F = null;
 function openSheet(title, body, extraHead = ''){
   $('#sheet').innerHTML = `<div class="shead"><div class="grab"></div><div class="r"><h2>${title}</h2>${extraHead}</div></div>${body}`;
-  $('#sw').hidden = false; $('#sheet').scrollTop = 0;
+  $('#sw').hidden = false; $('#sheet').scrollTop = 0; hPush(); fitVV();
 }
-function closeSheet(){ $('#sw').hidden = true; $('#sheet').innerHTML = ''; F = null; if (S.dirty) render(); }
+function closeSheet(fromBack){ $('#sw').hidden = true; $('#sheet').innerHTML = ''; F = null; if (!fromBack) hPop(); if (S.dirty) render(); }
+// botón/gesto "atrás" (Android): cierra la ventana abierta en vez de salir de la app
+let hEntry = false, hPending = false, hWant = false;
+function hPush(){ if (hPending){ hWant = true; return; } if (hEntry) return; try { history.pushState({mcSheet:1}, ''); hEntry = true; } catch(e){} }
+function hPop(){ if (!hEntry) return; hEntry = false; hPending = true; try { history.back(); } catch(e){ hPending = false; } }
+window.addEventListener('popstate', () => {
+  if (hPending){ hPending = false; if (hWant){ hWant = false; if (!$('#sw').hidden) hPush(); } return; }
+  if (hEntry){ hEntry = false; if (!$('#sw').hidden) closeSheet(true); }
+});
+// con el teclado abierto, la ventana se ajusta al hueco visible (que no tape el botón de guardar)
+function fitVV(){
+  const vv = window.visualViewport, sw = $('#sw'); if (!vv || !sw) return;
+  const kb = window.innerHeight - vv.height > 80;
+  if (kb && !sw.hidden){ sw.style.top = vv.offsetTop + 'px'; sw.style.height = vv.height + 'px'; sw.style.bottom = 'auto'; }
+  else { sw.style.top = sw.style.height = sw.style.bottom = ''; }
+}
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitVV); visualViewport.addEventListener('scroll', fitVV); }
+document.addEventListener('focusin', e => {
+  const t = e.target; if (!t.closest || !t.closest('#sheet') || !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+  setTimeout(() => { fitVV(); try { t.scrollIntoView({block:'center', behavior:'smooth'}); } catch(_){} }, 320);
+});
+// iconos: un solo emoji, aunque sea compuesto (familias, banderas, tonos de piel)
+function graphemes(v){ v = String(v || ''); try { return [...new Intl.Segmenter('es', {granularity:'grapheme'}).segment(v)].map(x => x.segment); } catch(e){ return Array.from(v); } }
+function oneEmoji(v){ const g = graphemes(String(v || '').trim()).filter(x => x.trim()); return g.length ? g[g.length - 1] : ''; }
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'cEmoji' || t.id === 'aEmoji'){ const v = oneEmoji(t.value); if (v !== t.value) t.value = v; } });
 // arrastrar para cerrar
 (() => {
-  let y0 = null, dy = 0; const sh = $('#sheet');
-  sh.addEventListener('pointerdown', e => { if (!e.target.closest('.shead') || e.target.closest('button')) return; y0 = e.clientY; dy = 0; sh.style.transition = 'none'; });
-  window.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
-  window.addEventListener('pointerup', () => { if (y0 == null) return; y0 = null; sh.style.transition = 'transform .2s'; if (dy > 110) closeSheet(); sh.style.transform = ''; setTimeout(() => sh.style.transition = '', 220); });
+  const sh = $('#sheet'), bd = () => $('#sw .bd');
+  let y0 = null, x0 = 0, t0 = 0, dy = 0, mode = '';  // mode: '' (decidiendo) | 'drag' | 'no'
+  const NO = '.kp,input,textarea,select,.chart,.cscroll,.sugg,.swatches,.mgrid';
+  const begin = (x, y, target) => {
+    const inHead = !!target.closest('.shead');
+    if (!inHead && target.closest(NO)) return;
+    if (!inHead && sh.scrollTop > 0) return;
+    y0 = y; x0 = x; t0 = Date.now(); dy = 0; mode = inHead ? 'drag' : '';
+  };
+  const move = (x, y, ev) => {
+    if (y0 == null) return;
+    const ddy = y - y0, ddx = x - x0;
+    if (mode === ''){
+      if (Math.abs(ddy) < 8 && Math.abs(ddx) < 8) return;
+      mode = (ddy > 0 && Math.abs(ddy) > Math.abs(ddx) && sh.scrollTop <= 0) ? 'drag' : 'no';
+      if (mode === 'drag'){ y0 = y; }
+    }
+    if (mode !== 'drag') return;
+    if (ev && ev.cancelable) ev.preventDefault();
+    dy = Math.max(0, y - y0); sh.classList.add('dragging'); sh.style.transform = `translateY(${dy}px)`;
+    const b = bd(); if (b) b.style.opacity = String(Math.max(.25, 1 - dy / 500));
+  };
+  const end = () => {
+    if (y0 == null) return; const was = mode === 'drag'; y0 = null; mode = '';
+    if (!was) return;
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > .6;
+    sh.classList.remove('dragging'); sh.style.transition = 'transform .2s';
+    const b = bd(); if (b){ b.style.transition = 'opacity .2s'; b.style.opacity = ''; }
+    if (dy > 110 || fast){ sh.style.transform = 'translateY(100%)'; setTimeout(() => { closeSheet(); sh.style.transform = ''; sh.style.transition = ''; }, 180); }
+    else { sh.style.transform = ''; setTimeout(() => sh.style.transition = '', 220); }
+  };
+  sh.addEventListener('touchstart', e => { if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, e.target); }, {passive:true});
+  sh.addEventListener('touchmove', e => { if (e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive:false});
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+  // ratón (ordenador): solo desde la barra de arriba
+  sh.addEventListener('mousedown', e => { if (e.target.closest('.shead') && !e.target.closest('button')) begin(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', e => move(e.clientX, e.clientY, null));
+  window.addEventListener('mouseup', end);
 })();
 
 /* ---- teclado ---- */
@@ -1420,7 +1479,7 @@ function openCat(cat, type){
   const c = cat || {id:'', name:'', emoji: type === 'ingreso' ? '💶' : '🏷️', type, limit:0, color: [0,1,2,3,4,5,6,7].find(i => !used.has(i)) ?? -1};
   F = {kind:'cat', id:c.id, type:c.type, color:c.color};
   openSheet(c.id ? 'Editar categoría' : 'Nueva categoría', `
-    <div class="g2" style="grid-template-columns:78px 1fr"><label class="field">Icono<input id="cEmoji" value="${esc(c.emoji)}" maxlength="4" style="text-align:center;font-size:22px;padding:9px"></label>
+    <div class="g2" style="grid-template-columns:78px 1fr"><label class="field">Icono<input id="cEmoji" value="${esc(c.emoji)}" autocomplete="off" enterkeyhint="done" style="text-align:center;font-size:22px;padding:9px"></label>
     <label class="field">Nombre<input id="cName" value="${esc(c.name)}" maxlength="24" placeholder="Mascotas, gimnasio…"></label></div>
     <div class="field" style="margin-top:12px">Color<div class="swatches" id="sw8">${[0,1,2,3,4,5,6,7,-1].map(i => `<button style="--c:${cvar(i)}" class="${i === c.color ? 'on' : ''}" data-act="color" data-c="${i}" aria-label="Color ${i+2}"></button>`).join('')}</div></div>
     ${c.type === 'gasto' ? `<label class="field" style="margin-top:12px">Límite mensual<span class="euro"><input id="cLim" inputmode="decimal" value="${esc(amtStr(c.limit))}" placeholder="Sin límite"></span></label>` : ''}
@@ -1429,7 +1488,7 @@ function openCat(cat, type){
 }
 function saveCat(){
   const name = $('#cName').value.trim(); if (!name){ shakeEl('#cName'); return; }
-  const emoji = $('#cEmoji').value.trim() || '🏷️', limEl = $('#cLim'), lim = limEl ? parseAmt(limEl.value) : 0;
+  const emoji = oneEmoji($('#cEmoji').value) || '🏷️', limEl = $('#cLim'), lim = limEl ? parseAmt(limEl.value) : 0;
   const {id, type, color} = F;
   mutSettings(s => { if (id){ const c = s.cats.find(x => x.id === id); if (c) Object.assign(c, {name, emoji, color, limit: lim > 0 ? lim : 0}); } else s.cats.push({id:'c-'+uid(), name, emoji, type, color, limit: lim > 0 ? lim : 0}); });
   closeSheet(); toast('Categoría guardada');
@@ -1480,7 +1539,7 @@ function openAcc(a){
   F = {kind:'acc', id:x.id};
   const canDel = x.id && st().accounts.length > 1;
   openSheet(x.id ? 'Editar cuenta' : 'Nueva cuenta', `
-    <div class="g2" style="grid-template-columns:78px 1fr"><label class="field">Icono<input id="aEmoji" value="${esc(x.emoji)}" maxlength="4" style="text-align:center;font-size:22px;padding:9px"></label>
+    <div class="g2" style="grid-template-columns:78px 1fr"><label class="field">Icono<input id="aEmoji" value="${esc(x.emoji)}" autocomplete="off" enterkeyhint="done" style="text-align:center;font-size:22px;padding:9px"></label>
     <label class="field">Nombre<input id="aName" value="${esc(x.name)}" maxlength="24" placeholder="Tarjeta, efectivo, banco…"></label></div>
     <label class="field" style="margin-top:12px">Saldo inicial<span class="euro"><input id="aInit" inputmode="decimal" value="${esc(amtStr(x.initial))}" placeholder="0"></span></label>
     ${x.id ? `<p class="hint">Saldo actual: <b class="m">${money(accBalance(x.id))}</b></p>` : '<p class="hint">El saldo inicial es lo que tenías antes de empezar a apuntar.</p>'}
@@ -1488,7 +1547,7 @@ function openAcc(a){
 }
 function saveAcc(){
   const name = $('#aName').value.trim(); if (!name){ shakeEl('#aName'); return; }
-  const emoji = $('#aEmoji').value.trim() || '💳', initial = parseAmt($('#aInit').value) || 0, id = F.id;
+  const emoji = oneEmoji($('#aEmoji').value) || '💳', initial = parseAmt($('#aInit').value) || 0, id = F.id;
   mutSettings(s => { if (id){ const a = s.accounts.find(x => x.id === id); if (a) Object.assign(a, {name, emoji, initial}); } else s.accounts.push({id:'a-'+uid(), name, emoji, initial}); });
   closeSheet(); toast('Cuenta guardada');
 }
@@ -1709,7 +1768,7 @@ function onEnter(){
   }
   checkUpdate();
 }
-const APP_VERSION = '2026.12.16-6';
+const APP_VERSION = '2026.12.16-7';
 async function checkUpdate(){
   if (!navigator.onLine || location.protocol !== 'https:') return;
   try {
