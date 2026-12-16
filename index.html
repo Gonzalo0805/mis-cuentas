@@ -454,13 +454,19 @@ const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}
 const todayStr = () => dstr(new Date());
 const yestStr = () => { const d = new Date(); d.setDate(d.getDate()-1); return dstr(d); };
 // "Mes financiero": si cobras a final de mes, tu mes puede empezar otro día (p. ej. del 28 al 27).
-let START_DAY = 1;
+let START_DAY = 1, START_MODE = 'day';   // START_MODE: 'day' (día fijo) | 'lw' (último día laborable)
+const FIN = () => START_MODE === 'lw' || START_DAY > 1;   // ¿mes financiero activo?
+// día en que empieza el periodo que arranca dentro del mes de calendario cm
+function sdOf(cm){ const n = daysIn(cm); if (START_MODE === 'lw'){ let d = n; while ([0,6].includes(new Date(cm + '-' + pad(d) + 'T12:00:00').getDay())) d--; return d; } return Math.min(START_DAY, n); }
+const EARLY_DAYS = 5;   // la nómina que llega hasta 5 días antes cuenta para el mes siguiente
 const calYm = () => todayStr().slice(0,7);
-function periodOf(ds){ const ym = ds.slice(0,7); return START_DAY > 1 && +ds.slice(8,10) >= START_DAY ? shiftYm(ym, 1) : ym; }
+function periodOf(ds){ const ym = ds.slice(0,7); return FIN() && +ds.slice(8,10) >= sdOf(ym) ? shiftYm(ym, 1) : ym; }
+// periodo de un movimiento: por fecha, salvo la nómina (o un ingreso fijo) que llega unos días antes de que empiece el mes
+function txPeriod(t){ const base = periodOf(t.date); if (!FIN() || t.type !== 'ingreso' || !(t.cat === 'nomina' || t.rec)) return base; const nx = shiftYm(base, 1), d = dayDiff(t.date, pStart(nx)); return d >= 1 && d <= EARLY_DAYS ? nx : base; }
 const curYm = () => periodOf(todayStr());
 function addDays(ds, n){ const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() + n); return dstr(d); }
 function dayDiff(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
-function pStart(ym){ if (START_DAY === 1) return ym + '-01'; const pm = shiftYm(ym, -1); return `${pm}-${pad(Math.min(START_DAY, daysIn(pm)))}`; }
+function pStart(ym){ if (!FIN()) return ym + '-01'; const pm = shiftYm(ym, -1); return `${pm}-${pad(sdOf(pm))}`; }
 function pEndIncl(ym){ return addDays(pStart(shiftYm(ym, 1)), -1); }
 function pLen(ym){ return dayDiff(pStart(ym), pStart(shiftYm(ym, 1))); }
 function pRange(ym){ const f = ds => new Intl.DateTimeFormat('es-ES', {day:'numeric', month:'short'}).format(new Date(ds + 'T12:00:00')).replace('.', ''); return f(pStart(ym)) + ' – ' + f(pEndIncl(ym)); }
@@ -511,7 +517,7 @@ const DEF_COLOR = Object.fromEntries(DEFAULT_CATS.map(c => [c.id, c.color]));
 const GOAL_EMOJI = ['🎯','✈️','🏖️','🚗','🏠','💻','🎓','🛟','💍','🎁'];
 function defaults(){
   return { v:2, cats: DEFAULT_CATS.map(c => ({...c})),
-    plan:{mode:'percent', value:20, expected:0, startDay:1},
+    plan:{mode:'percent', value:20, expected:0, startDay:1, startMode:'day'},
     goals:[], recurring:[], accounts:[{id:'principal', name:'Principal', emoji:'💳', initial:0}] };
 }
 const DEF = defaults();
@@ -530,7 +536,7 @@ function norm(s){
     }
   }
   const accounts = Array.isArray(s.accounts) && s.accounts.length ? s.accounts : d.accounts;
-  return { v:2, cats, plan:{mode:plan.mode, value:plan.value, expected:plan.expected, startDay: Math.min(28, Math.max(1, Math.round(+plan.startDay || 1)))}, goals, recurring: Array.isArray(s.recurring) ? s.recurring : [], accounts };
+  return { v:2, cats, plan:{mode:plan.mode, value:plan.value, expected:plan.expected, startDay: Math.min(31, Math.max(1, Math.round(+plan.startDay || 1))), startMode: plan.startMode === 'lw' ? 'lw' : 'day'}, goals, recurring: Array.isArray(s.recurring) ? s.recurring : [], accounts };
 }
 
 /* =================== estado =================== */
@@ -543,8 +549,8 @@ const accById = id => st().accounts.find(a => a.id === id) || st().accounts[0];
 const cvar = i => (Number.isInteger(i) && i >= 0 && i < 8) ? `var(--s${i+1})` : 'var(--s0)';
 const monthTx = ym => S.months[ym] || [];   // mes del calendario (cómo se guardan)
 // movimientos de un "mes financiero" (lo que se muestra y se calcula)
-function ptx(ym){ if (START_DAY === 1) return S.months[ym] || []; const a = pStart(ym), b = pStart(shiftYm(ym, 1)); return [...(S.months[shiftYm(ym, -1)] || []), ...(S.months[ym] || [])].filter(t => t.date >= a && t.date < b); }
-function syncStartDay(){ const sd = (S.settings && S.settings.plan && S.settings.plan.startDay) || 1; if (sd !== START_DAY){ const wasCur = S.ym === curYm(); START_DAY = sd; if (wasCur) S.ym = curYm(); } }
+function ptx(ym){ if (!FIN()) return S.months[ym] || []; return [...(S.months[shiftYm(ym, -2)] || []), ...(S.months[shiftYm(ym, -1)] || []), ...(S.months[ym] || [])].filter(t => txPeriod(t) === ym); }
+function syncStartDay(){ const pl = (S.settings && S.settings.plan) || {}, sd = pl.startDay || 1, md = pl.startMode === 'lw' ? 'lw' : 'day'; if (sd !== START_DAY || md !== START_MODE){ const wasCur = S.ym === curYm(); START_DAY = sd; START_MODE = md; if (wasCur) S.ym = curYm(); } }
 function totals(ym){
   let inc = 0, exp = 0; const by = {};
   for (const t of ptx(ym)){
@@ -774,7 +780,7 @@ function upsertTx(tx, oldYm){
 }
 function delTx(id, ym){ setMonth(ym, monthTx(ym).filter(t => t.id !== id)); }
 function pendingRec(ym){ const tx = ptx(ym); return st().recurring.filter(r => (!r.from || ym >= r.from) && !tx.some(t => t.rec === r.id)); }
-function recDate(r, ym){ const day = r.day || 1; const cm = START_DAY > 1 && day >= START_DAY ? shiftYm(ym, -1) : ym; return `${cm}-${pad(Math.min(day, daysIn(cm)))}`; }
+function recDate(r, ym){ const day = r.day || 1; for (const cm of [shiftYm(ym, -1), ym]){ const ds = `${cm}-${pad(Math.min(day, daysIn(cm)))}`; if (txPeriod({date:ds, type:r.type, cat:r.cat, rec:r.id || 'r'}) === ym) return ds; } return `${ym}-${pad(Math.min(day, daysIn(ym)))}`; }
 function addPendingRec(ym){
   const list = pendingRec(ym); if (!list.length) return;
   const add = {}, before = {};
@@ -1139,8 +1145,10 @@ function viewPlan(){
     <label class="field">Ingresos previstos<span class="euro"><input inputmode="decimal" data-plan="expected" value="${esc(amtStr(p.expected))}" placeholder="1.800"></span></label></div>
     <p class="hint">Los previstos se usan hasta que apuntes los ingresos reales del mes.</p>
     <label class="field" style="margin-top:12px">Tu mes empieza el día
-      <select data-sd="1">${Array.from({length:28}, (_,i) => `<option value="${i+1}" ${(p.startDay || 1) === i+1 ? 'selected' : ''}>${i === 0 ? '1 (mes normal)' : 'Día ' + (i+1)}</option>`).join('')}</select></label>
-    <p class="hint">¿Cobras a final de mes? Elige el día en que cobras y ese dinero contará para el mes siguiente.${(p.startDay || 1) > 1 ? ` Ahora: <b>${esc(ymLabel(curYm()))} = ${esc(pRange(curYm()))}</b>.` : ' Ejemplo con el 28: “Enero” irá del 28 dic al 27 ene.'}</p>`;
+      <select data-sd="1">${(() => { const cv = p.startMode === 'lw' ? 'lw' : String(p.startDay || 1); return [['1','1 (mes normal)'], ['lw','Último día laborable'], ...Array.from({length:30}, (_,i) => [String(i+2), 'Día ' + (i+2)])].map(([v,l]) => `<option value="${v}" ${cv === v ? 'selected' : ''}>${l}</option>`).join(''); })()}</select></label>
+    <p class="hint">${(p.startMode === 'lw' || (p.startDay || 1) > 1)
+      ? `Ahora: <b>${esc(ymLabel(curYm()))} = ${esc(pRange(curYm()))}</b>. ${p.startMode === 'lw' ? 'Cada mes empieza el último día de lunes a viernes del mes anterior. ' : (p.startDay > 28 ? 'En los meses más cortos empieza el último día del mes. ' : '')}Si tu nómina llega hasta ${EARLY_DAYS} días antes (festivo, adelanto…), también cuenta para el mes siguiente.`
+      : '¿Cobras a final de mes? Elige el día en que cobras, o “Último día laborable” si cobras el último día hábil: ese dinero contará para el mes siguiente.'}</p>`;
   if (P.base > 0){
     const W = P.base || 1, sv = Math.max(0, P.target), lm = Math.min(sumLim, Math.max(0, W - sv)), fr = Math.max(0, W - sv - lm);
     h += `<div class="stack">${sv ? `<i style="width:${sv/W*100}%;background:var(--s3)"></i>` : ''}${lm ? `<i style="width:${lm/W*100}%;background:var(--s1)"></i>` : ''}${fr ? `<i style="width:${fr/W*100}%;background:var(--s0)"></i>` : ''}</div>
@@ -1201,7 +1209,7 @@ function render(){
   CH = {};
   $('#ttl').textContent = TITLES[S.tab];
   syncStartDay();
-  $('#mlabel').innerHTML = esc(innerWidth < 370 ? ymLabel(S.ym, {month:'short'}) + ' ' + S.ym.slice(0,4) : ymFull(S.ym)) + (START_DAY > 1 ? `<small>${esc(pRange(S.ym))}</small>` : '');
+  $('#mlabel').innerHTML = esc(innerWidth < 370 ? ymLabel(S.ym, {month:'short'}) + ' ' + S.ym.slice(0,4) : ymFull(S.ym)) + (FIN() ? `<small>${esc(pRange(S.ym))}</small>` : '');
   $('#todayBtn').hidden = S.ym === curYm() || !!S.welcome;
   document.body.classList.toggle('priv', S.priv);
   $('#privBtn').innerHTML = S.priv ? IC.eyeoff : IC.eye;
@@ -1380,7 +1388,7 @@ function saveTx(){
   const snapBefore = {[ym]: monthTx(ym), ...(oldYm && oldYm !== ym ? {[oldYm]: monthTx(oldYm)} : {})};
   upsertTx(tx, oldYm);
   closeSheet();
-  const pym = periodOf(tx.date);
+  const pym = txPeriod(tx);
   if (!wasEdit && pym !== S.ym) S.ym = pym;
   render();
   const undo = () => { for (const [m, arr] of Object.entries(snapBefore)) setMonth(m, arr); render(); };
@@ -1393,9 +1401,9 @@ function saveTx(){
 function quickAdd(t){
   const tx = clean({id:uid(), type:t.type, amount:t.amount, cat:t.cat, note:t.note, date:todayStr(), ts:Date.now(), acc:t.acc});
   const ym = tx.date.slice(0,7), before = monthTx(ym);
-  upsertTx(tx); S.ym = periodOf(tx.date); render(); vib();
+  upsertTx(tx); S.ym = txPeriod(tx); render(); vib();
   const c = catById(t.cat);
-  const left = t.type === 'gasto' && c.limit > 0 ? c.limit - (totals(periodOf(tx.date)).by[c.id] || 0) : null;
+  const left = t.type === 'gasto' && c.limit > 0 ? c.limit - (totals(txPeriod(tx)).by[c.id] || 0) : null;
   toast(`${t.note || c.name} · ${money(t.amount)}${left != null ? (left < 0 ? ' · ⚠ límite superado' : ` · quedan ${money0(left)}`) : ''}`, () => { setMonth(ym, before); render(); });
 }
 
@@ -1516,7 +1524,7 @@ function openMonthPicker(year){
     <div class="yrow"><button data-act="myear" data-d="-1" aria-label="Año anterior">${'<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 18l-6-6 6-6\"/></svg>'}</button><b>${y}</b><button data-act="myear" data-d="1" aria-label="Año siguiente">${'<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18l6-6-6-6\"/></svg>'}</button></div>
     <div class="mgrid">${names.map((n,i) => { const ym = `${y}-${pad(i+1)}`, has = ptx(ym).length > 0, exp = has ? totals(ym).exp : 0;
       return `<button class="mm ${ym === S.ym ? 'on' : ''} ${ym === cur ? 'cur' : ''}" data-act="mset" data-ym="${ym}">${has ? '<i></i>' : ''}<span>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</span><small class="m">${has ? money0(exp) : ''}</small></button>`; }).join('')}</div>
-    <p class="hint" style="text-align:center">● meses con movimientos · debajo, lo gastado${START_DAY > 1 ? `<br>Tus meses empiezan el día ${START_DAY} (cámbialo en Plan)` : ""}</p>
+    <p class="hint" style="text-align:center">● meses con movimientos · debajo, lo gastado${FIN() ? `<br>Tus meses empiezan ${START_MODE === "lw" ? "el último día laborable" : "el día " + START_DAY} (cámbialo en Plan)` : ""}</p>
     ${S.ym !== cur ? '<button class="btn block" data-act="today" style="margin-top:10px">Ir al mes actual</button>' : ''}`);
 }
 // deslizar para cambiar de mes (Resumen y Movimientos)
@@ -1535,7 +1543,14 @@ function openMonthPicker(year){
   }, {passive:true});
 })();
 // cabecera compacta al hacer scroll
-(() => { const sc = $('#scroller'); if (!sc) return; const upd = () => document.body.classList.toggle('scrolled', sc.scrollTop > 24); sc.addEventListener('scroll', upd, {passive:true}); })();
+(() => {
+  const sc = $('#scroller'); if (!sc) return;
+  // con margen (histéresis) y solo si hay sitio de sobra, para que la cabecera no entre en bucle al plegarse
+  const upd = () => { const b = document.body, on = b.classList.contains('scrolled'), room = sc.scrollHeight - sc.clientHeight;
+    if (!on && sc.scrollTop > 40 && room > 140) b.classList.add('scrolled');
+    else if (on && sc.scrollTop < 6) b.classList.remove('scrolled'); };
+  sc.addEventListener('scroll', upd, {passive:true});
+})();
 
 /* =================== eventos =================== */
 function armed(el, msg){ if (el.dataset.armed) return true; el.dataset.armed = '1'; const old = el.innerHTML; el.textContent = msg; setTimeout(() => { if (el.isConnected){ delete el.dataset.armed; el.innerHTML = old; } }, 3000); return false; }
@@ -1650,10 +1665,10 @@ document.addEventListener('change', e => {
     mutSettings(s => { const c = s.cats.find(x => x.id === id); if (c) c.limit = nv; });
     toast(nv ? `Límite de ${catById(id).name}: ${money0(nv)}` : `${catById(id).name}: sin límite`);
   } else if (t.dataset.sd){
-    const v = Math.min(28, Math.max(1, +t.value || 1));
-    if ((st().plan.startDay || 1) === v) return;
-    mutSettings(s => { s.plan.startDay = v; });
-    toast(v === 1 ? 'Tus meses vuelven a ir del 1 al último día' : `Tus meses empiezan ahora el día ${v}`);
+    const lw = t.value === 'lw', v = lw ? (st().plan.startDay || 1) : Math.min(31, Math.max(1, +t.value || 1));
+    if ((st().plan.startMode === 'lw') === lw && (lw || (st().plan.startDay || 1) === v)) return;
+    mutSettings(s => { s.plan.startMode = lw ? 'lw' : 'day'; if (!lw) s.plan.startDay = v; });
+    toast(lw ? 'Tus meses empiezan el último día laborable' : v === 1 ? 'Tus meses vuelven a ir del 1 al último día' : `Tus meses empiezan ahora el día ${v}`);
   } else if (t.dataset.plan){
     const f = t.dataset.plan; let v = parseAmt(t.value); if (!(v >= 0)) v = 0;
     if (f === 'value' && st().plan.mode === 'percent') v = Math.min(100, v);
@@ -1687,7 +1702,7 @@ function onEnter(){
   }
   checkUpdate();
 }
-const APP_VERSION = '2026.12.16-2';
+const APP_VERSION = '2026.12.16-3';
 async function checkUpdate(){
   if (!navigator.onLine || location.protocol !== 'https:') return;
   try {
